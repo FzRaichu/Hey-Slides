@@ -1,184 +1,173 @@
-# Proposal Proyek: Voice Slide Control
+# Proposal Final Project Speech Recognition
 
-**Sistem Navigasi Slide Presentasi Menggunakan Perintah Suara**
+**Voice Slide Control**
 
-COMP6822001 - Speech Recognition | BINUS University
+Sistem Navigasi Slide Presentasi Menggunakan Perintah Suara
 
-Draf untuk ditinjau - 20 Oktober 2026
+COMP6822001 Speech Recognition
 
-## 1. Ringkasan
+BINUS University
+
+Kelas LF01
+
+DARYL RAFAEL WIGUNA — 2802409602
+
+DEAN AMADEUS — 2802448105
+
+FERCIANO WIRAWAN — 2802448010
+
+GARREN TANAVARO — 2802516182
+
+KELVIN YOHANES JUSTINUS — 2802447576
+
+Tahun 2026
+
+## Ringkasan
 
 Voice Slide Control adalah aplikasi speech recognition real-time yang memungkinkan presenter mengendalikan slide presentasi menggunakan perintah suara, tanpa menyentuh perangkat apa pun. Seluruh pengenalan suara berjalan **lokal di laptop presenter**, tanpa koneksi internet dan tanpa layanan speech recognition eksternal.
 
-## 2. Latar Belakang dan Masalah
+## Latar Belakang
 
-Dalam kegiatan presentasi, presenter perlu menyampaikan materi sekaligus mengatur perpindahan slide. Hal ini dapat mengganggu alur penjelasan ketika presenter sedang memegang alat peraga, menulis di papan tulis, atau berdiri jauh dari laptop.
+Penggunaan slide dalam kegiatan pembelajaran dan presentasi membantu pembicara menyampaikan materi secara terstruktur. Dalam pelaksanaannya, presenter perlu menjelaskan materi sekaligus mengatur perpindahan slide. Kondisi ini dapat menjadi kendala ketika presenter sedang memperagakan alat, menulis di papan tulis, atau berada jauh dari laptop. Presenter harus kembali ke perangkat untuk memindahkan slide sehingga alur penjelasan dapat terputus.
 
-Pada sebagian presentasi, presenter meminta bantuan orang lain untuk memindahkan slide sesuai arahannya. Ketergantungan pada operator tambahan menimbulkan kebutuhan koordinasi dan dapat menyebabkan slide berpindah terlalu cepat, terlambat, atau tidak sesuai keinginan presenter. Voice Slide Control diusulkan untuk mengurangi kebutuhan orang tambahan yang hanya bertugas mengoperasikan slide, sehingga presenter dapat mengendalikan presentasinya sendiri.
+Untuk mengatasi kondisi tersebut, presenter terkadang membutuhkan bantuan orang lain yang bertugas memindahkan slide. Namun, penggunaan operator tambahan memerlukan koordinasi antara pembicara dan operator. Jika arahan kurang jelas, slide dapat berpindah terlalu cepat, terlambat, atau tidak sesuai dengan materi yang sedang dijelaskan. Oleh karena itu, dibutuhkan sebuah sistem yang memungkinkan presenter mengendalikan slide secara mandiri melalui perintah suara, sehingga ketergantungan pada orang tambahan dapat dikurangi.
 
-Masalah yang ingin dijawab adalah: **bagaimana perintah suara dapat digunakan untuk memindahkan slide secara tepat sambil tetap menampilkan hasil pengenalan ucapan kepada presenter?**
+Dalam bidang komputer, speech recognition digunakan untuk mengubah ucapan menjadi teks yang dapat diproses oleh sistem. Teknologi ini dapat dimanfaatkan untuk mengenali perintah seperti “Next slide”, “Previous slide”, dan “Go to slide seven”. Teks hasil pengenalan kemudian diperiksa untuk menentukan apakah ucapan tersebut merupakan perintah navigasi atau bagian dari penjelasan biasa. Tantangan dalam proses ini adalah adanya perbedaan pengucapan dan kecepatan bicara yang dapat menyebabkan kata tidak dikenali atau menghasilkan perintah yang tidak sesuai.
 
-### Batasan masalah
+Berdasarkan permasalahan tersebut, kami mengusulkan Voice Slide Control sebagai aplikasi navigasi slide berbasis pengenalan suara yang berjalan secara lokal. Proyek ini akan berfokus pada pengenalan tiga jenis perintah dasar, tampilan transkripsi, dan pemeriksaan hasil navigasi. Melalui pengujian pada pembicara dan kecepatan bicara yang berbeda, kami akan mengevaluasi kemampuan sistem dalam menerima perintah serta mengidentifikasi kesalahan yang perlu diperbaiki.
 
-- Perintah dan materi uji menggunakan bahasa Inggris, dengan satu pembicara utama pada satu waktu.
-- Fungsi utama dibatasi pada slide berikutnya, slide sebelumnya, dan perpindahan ke nomor slide 1-10.
-- Prototipe awal digunakan pada laptop Windows dengan PowerPoint. Fitur penyuntingan slide, laser pointer, dan kendali animasi tidak termasuk ruang lingkup.
-- Pengenalan suara dilakukan secara lokal menggunakan model pretrained. Perintah diberikan langsung tanpa wake word atau tombol yang harus ditahan.
+## Tujuan dan Ruang Lingkup
 
-## 3. Target Pengguna
+Proyek ini bertujuan untuk membantu presenter memindahkan slide menggunakan suara, menampilkan hasil pengenalan ucapan, dan mengevaluasi kesesuaian antara perintah yang diberikan dengan aksi yang dijalankan. Prototipe awal digunakan pada laptop Windows dengan PowerPoint dan menerima ucapan dari satu pembicara utama pada satu waktu.
 
-| Kelompok pengguna | Konteks penggunaan |
-|---|---|
-| Asisten laboratorium | Menjelaskan langkah praktikum sambil memperagakan alat atau prosedur. |
-| Mahasiswa presenter | Menyampaikan tugas atau demonstrasi proyek di depan kelas. |
-| Dosen | Mengajar menggunakan slide sambil menulis atau bergerak di ruang kelas. |
+Ruang lingkup proposal dibatasi pada perintah bahasa Inggris untuk berpindah ke slide berikutnya, slide sebelumnya, dan nomor slide 1 sampai 10. Perintah diberikan secara langsung tanpa wake word atau tombol yang harus ditahan. Fitur penyuntingan slide, laser pointer, kendali animasi, dan pengenalan bahasa Indonesia belum termasuk dalam ruang lingkup ini.
 
-**Rencana rekrutmen:** lima penguji yang sesuai dengan kelompok pengguna, terdiri atas **3 asisten laboratorium, 1 mahasiswa, dan 1 dosen**. Jumlah ini memenuhi minimum lima target pengguna pada brief. Rekrutmen dan pengujian tersebut masih merupakan rencana, bukan kegiatan yang dinyatakan sudah selesai.
+## Target Pengguna
 
-## 4. Solusi yang Diusulkan
+Target pengguna aplikasi ini adalah asisten laboratorium, mahasiswa presenter, dan dosen. Asisten laboratorium dapat menggunakan aplikasi ketika menjelaskan praktikum sambil memperagakan alat. Mahasiswa dapat menggunakannya untuk presentasi tugas atau demonstrasi proyek, sedangkan dosen dapat memanfaatkannya saat mengajar sambil menulis atau bergerak di ruang kelas.
 
-Voice Slide Control akan menerima suara dari mikrofon, menampilkan transkripsi selama pengguna berbicara, dan menjalankan navigasi ketika mengenali perintah yang valid. Ucapan biasa tetap dapat ditampilkan sebagai teks, tetapi tidak dimaksudkan untuk menggerakkan slide.
+Untuk pengujian pengguna, kami merencanakan rekrutmen **3 asisten laboratorium, 1 mahasiswa, dan 1 dosen**. Kelima penguji akan mencoba perintah yang sama agar hasil antar-pengguna dapat diamati. Rekrutmen dan pengujian tersebut merupakan rencana kegiatan yang akan dilakukan setelah prototipe siap diuji.
 
-Antarmuka dasar menyediakan tombol mulai dan berhenti mendengarkan, pilihan mikrofon, tampilan transkrip, posisi slide, serta riwayat aksi. Presenter dapat memeriksa apakah ucapan dikenali dan apakah slide yang dituju sudah sesuai.
+## Solusi yang Diusulkan
 
-**Skenario penggunaan:** seorang asisten laboratorium sedang memperagakan alat. Untuk melanjutkan materi, ia mengatakan “Next slide.” Ketika perlu mengulang penjelasan, ia mengatakan “Previous slide.” Ia juga dapat mengatakan “Go to slide seven” untuk menuju slide tertentu tanpa meminta bantuan operator.
+Voice Slide Control akan menerima audio dari mikrofon dan menampilkan hasil transkripsi selama pengguna berbicara. Ketika sistem memperoleh perintah final yang sesuai dengan aturan, aplikasi akan menjalankan navigasi slide. Ucapan biasa tetap dapat ditampilkan sebagai teks tanpa dimaksudkan sebagai perintah.
 
-Alur pengerjaan proyek direncanakan sebagai **ide → proposal → prototipe → pengujian → pengembangan berdasarkan hasil pengujian**. Proposal ini berfokus pada fungsi dasar dan rencana evaluasinya.
+Sebagai contoh, seorang asisten laboratorium yang sedang memperagakan alat dapat mengatakan “Next slide” untuk melanjutkan materi. Ketika perlu mengulang penjelasan, pengguna dapat mengatakan “Previous slide”. Jika ingin menuju bagian tertentu, pengguna dapat mengatakan “Go to slide seven”. Antarmuka akan menyediakan tombol mulai dan berhenti mendengarkan, tampilan transkripsi, posisi slide, serta riwayat aksi untuk membantu pengguna memeriksa hasilnya.
 
-## 5. Dataset dan Data Pengujian
+## Dataset
 
-### 5.1 Dataset publik untuk transkripsi
+### Sumber Dataset
 
-Dataset yang diusulkan adalah **LibriSpeech ASR Corpus, subset test-clean**, yang menyediakan rekaman pembacaan bahasa Inggris beserta transkrip referensi. Dataset tersedia melalui OpenSLR dan berlisensi CC BY 4.0. [Sumber dataset](https://www.openslr.org/12).
+Kami merencanakan penggunaan **LibriSpeech ASR Corpus**, khususnya subset **test-clean**, sebagai dataset evaluasi transkripsi. Dataset ini menyediakan rekaman pembacaan bahasa Inggris beserta transkrip referensinya dan tersedia melalui OpenSLR dengan lisensi CC BY 4.0. Untuk menjaga eksperimen tetap sederhana, kami akan memilih **100 klip dari sedikitnya lima pembicara**. Daftar klip ditetapkan sebelum evaluasi dan tidak digunakan untuk menyetel konfigurasi sistem.
 
-Untuk menjaga ukuran eksperimen tetap sederhana, direncanakan penggunaan **100 klip dari sedikitnya lima pembicara**. Daftar klip akan ditetapkan sebelum evaluasi dan tidak digunakan untuk menyetel konfigurasi sistem.
+Dataset ini dipilih karena memiliki ucapan berbentuk kalimat, transkrip referensi untuk menghitung kesalahan kata, dan identitas pembicara untuk membantu pencatatan hasil. LibriSpeech digunakan untuk mengevaluasi model pretrained, bukan untuk melatih ulang model. Karena rekamannya berupa pembacaan audiobook, hasil pada dataset ini akan dilaporkan terpisah dari pengujian aplikasi saat presentasi.
 
-Alasan pemilihannya:
+[Sumber dataset LibriSpeech](https://www.openslr.org/12)
 
-1. Memiliki transkrip referensi untuk menghitung kesalahan pengenalan kata.
-2. Berisi ucapan bahasa Inggris berbentuk kalimat, sehingga sesuai untuk memeriksa transkripsi di luar perintah.
-3. Memiliki identitas pembicara yang membantu pencatatan dan pengelompokan hasil.
+### Data Pengujian Pengguna
 
-Dataset ini digunakan sebagai **data evaluasi**, bukan untuk melatih ulang model. Hasil pada bacaan audiobook tidak langsung mewakili kualitas aplikasi saat presentasi; karena itu, pengujian pengguna tetap diperlukan.
+Selain dataset publik, kami akan mengumpulkan rekaman dari lima penguji untuk menilai fungsi navigasi slide. Setiap penguji akan membaca satu paragraf penjelasan berbahasa Inggris, lima belas perintah yang terdiri atas lima percobaan untuk setiap jenis aksi, serta beberapa kalimat yang bukan perintah. Salah satu contoh kalimat bukan perintah adalah “The next slide contains our results”. Kalimat tersebut digunakan untuk memeriksa apakah sistem memindahkan slide ketika pengguna hanya menjelaskan materi.
 
-**Penyesuaian dari rencana awal:** Google Speech Commands v2 lebih sesuai untuk keyword spotting kata tunggal. Dataset tersebut tidak menyediakan contoh frasa navigasi lengkap yang digunakan dalam proposal ini. Oleh sebab itu, dataset tersebut tidak dijadikan data utama untuk menilai “Next slide,” “Previous slide,” dan “Go to slide seven.” [Deskripsi Speech Commands](https://www.tensorflow.org/datasets/catalog/speech_commands).
+Skrip dibaca pada kecepatan normal dan lebih cepat. Rekaman disimpan dengan persetujuan penguji, sedangkan identitasnya disamarkan sebagai U1 sampai U5. Transkrip referensi akan mengikuti ucapan yang benar-benar dihasilkan, termasuk apabila terdapat kata yang berubah, terlewat, atau diulang saat membaca.
 
-### 5.2 Data pengguna untuk navigasi slide
+## Metodologi
 
-Kelima penguji akan membaca skrip yang sama, meliputi:
+### Pengumpulan dan Pemeriksaan Audio
 
-- Satu paragraf penjelasan presentasi dalam bahasa Inggris untuk menguji transkripsi ucapan biasa.
-- Lima belas perintah: masing-masing lima percobaan untuk next, previous, dan go to slide.
-- Beberapa kalimat bukan perintah, misalnya “The next slide contains our results,” untuk memeriksa perpindahan slide yang tidak diinginkan.
+Pada tahap awal, kami akan menyiapkan klip LibriSpeech, skrip pengujian, dan rekaman pengguna. Pemeriksaan dilakukan terhadap durasi, transkrip, serta format audio agar setiap data dapat diproses secara konsisten. Dalam penggunaan langsung, aplikasi menangkap audio mikrofon secara berkelanjutan dan memasukkannya ke dalam antrean pemrosesan.
 
-Skrip dibaca pada kecepatan normal dan lebih cepat sesuai eksperimen pada Bagian 8. Rekaman serta transkrip aktual disimpan dengan persetujuan penguji dan identitas disamarkan sebagai U1-U5. Kata yang berubah, terlewat, atau diulang saat membaca akan dicatat agar referensi sesuai dengan ucapan sebenarnya.
+### Preprocessing Audio
 
-## 6. Kosakata dan Grammar Perintah
+Tahap preprocessing dilakukan untuk menyiapkan audio sesuai dengan masukan recognizer. Audio mikrofon digunakan dalam format mono dengan sampling rate 16 kHz. Antrean audio diatur agar pemrosesan dapat berjalan selama pengguna berbicara. Pemilihan mikrofon dan kualitas input juga diperiksa karena audio yang terlalu kecil, terpotong, atau tidak jelas dapat memengaruhi hasil pengenalan.
 
-Sistem hanya menjalankan tiga jenis aksi berikut:
+### Model Pengenalan Suara
 
-| Aksi | Perintah utama | Variasi yang diterima | Hasil yang diharapkan |
-|---|---|---|---|
-| Slide berikutnya | `Next slide` | `Next slides` | Berpindah satu slide ke depan. |
-| Slide sebelumnya | `Previous slide` | `Previous slides` | Berpindah satu slide ke belakang. |
-| Menuju nomor slide | `Go to slide <number>` | `Go to slides <number>` | Berpindah ke nomor yang disebutkan. |
+Kami menggunakan pendekatan pretrained dengan model **Vosk English vosk-model-small-en-us-0.15** yang berukuran sekitar 40 MB dan dapat dijalankan secara lokal. Model dimuat ke dalam aplikasi untuk melakukan inferensi, yaitu mengubah audio baru menjadi teks menggunakan bobot yang sudah dilatih oleh pembuat model. Pelatihan model baru belum dimasukkan dalam ruang lingkup proposal dasar.
 
-`<number>` adalah bilangan **one sampai ten** atau representasi angkanya **1-10**, selama nomor tersebut tersedia pada presentasi. Contoh: `Go to slide three` dan `Go to slide 3` memiliki tujuan yang sama.
+Satu model tersebut digunakan dengan dua konfigurasi decoder. Decoder umum digunakan untuk menampilkan transkripsi ucapan, sedangkan decoder dengan kosakata terbatas digunakan untuk menghasilkan kandidat perintah. Hasil sementara dapat ditampilkan selama pengguna berbicara, tetapi hanya hasil final yang dapat diproses menjadi aksi. Kedua decoder ini menggunakan model pretrained yang sama dan tidak menunjukkan adanya dua model baru yang dilatih.
 
-Aturan penerimaan perintah:
+[Sumber model Vosk](https://alphacephei.com/vosk/models)
 
-1. Pengguna mengucapkan satu perintah lengkap, kemudian memberi jeda agar ujaran dapat diselesaikan.
-2. Hanya hasil pengenalan final yang dapat memicu aksi; teks sementara tidak menggerakkan slide.
-3. Hasil harus sesuai dengan salah satu pola pada tabel dan melewati pemeriksaan skor pengenalan.
-4. Kalimat yang memuat kata perintah sebagai bagian penjelasan, seperti “The next slide contains our results,” tidak diterima sebagai perintah lengkap.
-5. Satu kejadian pengenalan hanya boleh diproses sekali, dan nomor slide harus diperiksa sebelum navigasi.
+### Ekstraksi Fitur MFCC Manual
 
-Aturan ini mengurangi peluang kesalahan, tetapi tidak menjamin bahwa recognizer selalu menghasilkan teks yang benar. Kemungkinan salah pemicu tetap diuji.
+Kami juga menerapkan ekstraksi fitur Mel Frequency Cepstral Coefficients atau MFCC secara manual untuk melihat karakteristik audio. Proses dimulai dengan membagi audio menjadi frame, menerapkan Hamming window, menghitung FFT, membentuk Mel filter bank, menghitung log energi, dan menerapkan DCT. Hasil fitur ditampilkan melalui heatmap dan nilai numerik agar proses ekstraksi dapat diamati.
 
-## 7. Arsitektur dan Model
+Dalam rancangan saat ini, MFCC manual merupakan cabang analisis terpisah dan belum menjadi masukan Vosk. Model pretrained tersebut menjalankan pemrosesan fitur internalnya sendiri. Oleh karena itu, kesesuaian penggunaan MFCC sebagai analisis terpisah dengan arahan dosen masih perlu dipastikan. Apabila MFCC manual diwajibkan menjadi masukan model pengenal, diperlukan penambahan model berbasis fitur tersebut beserta proses pelatihan dan pengujiannya.
 
-### 7.1 Alur sistem
+### Pemeriksaan Perintah dan Navigasi Slide
 
-```text
-Mikrofon
-   ↓
-Audio streaming dan pemeriksaan format
-   ↓
-Model pengenalan suara lokal
-   ├── Transkripsi sementara dan final → Tampilan teks
-   └── Kandidat perintah final → Pemeriksaan grammar → Navigasi PowerPoint
+Teks final yang dihasilkan recognizer akan diperiksa berdasarkan pola perintah, skor pengenalan, serta ketersediaan nomor slide. Perintah yang digunakan adalah sebagai berikut:
 
-Audio yang sama → Ekstraksi MFCC manual → Tampilan dan analisis fitur
-```
+- **Next slide** atau **Next slides** digunakan untuk berpindah satu slide ke depan.
+- **Previous slide** atau **Previous slides** digunakan untuk berpindah satu slide ke belakang.
+- **Go to slide number** atau **Go to slides number** digunakan untuk menuju nomor slide yang disebutkan. Kata number diganti dengan one sampai ten atau angka 1 sampai 10, misalnya “Go to slide seven”.
 
-| Langkah | Proses | Tujuan |
-|---|---|---|
-| 1 | Menangkap audio mikrofon secara berkelanjutan. | Menerima ucapan ketika presenter berbicara. |
-| 2 | Menggunakan audio mono 16 kHz dan antrean audio. | Menyiapkan masukan yang sesuai dan mengatur pemrosesan. |
-| 3 | Menjalankan model ASR lokal. | Menghasilkan teks sementara dan final tanpa menunggu seluruh rekaman selesai. |
-| 4 | Memeriksa kandidat perintah, skor, dan pola kalimat. | Memisahkan navigasi yang valid dari ucapan biasa. |
-| 5 | Mengirim aksi ke PowerPoint dan membaca kembali nomor slide. | Memeriksa kesesuaian hasil navigasi. |
-| 6 | Menampilkan transkrip, status, dan riwayat aksi. | Membantu pengguna memahami hasil dan memeriksa kegagalan. |
+Pengguna perlu mengucapkan satu perintah lengkap, kemudian memberi jeda agar recognizer dapat menyelesaikan ujaran. Kalimat penjelasan yang hanya memuat kata perintah tidak diterima sebagai pola perintah lengkap. Sistem juga memeriksa identitas kejadian agar hasil yang sama tidak diproses berulang. Setelah navigasi dilakukan, aplikasi membaca kembali posisi slide dari PowerPoint dan menampilkan riwayat aksi. Pemeriksaan ini mengurangi peluang kesalahan, tetapi hasil pengenalan yang keliru tetap dapat menimbulkan salah pemicu dan perlu diuji.
 
-### 7.2 Model yang dipilih
+### Alur Sistem
 
-Model awal yang diusulkan adalah **Vosk English `vosk-model-small-en-us-0.15`**. Model ini merupakan model pretrained berukuran sekitar 40 MB dan mendukung penggunaan lokal. [Daftar model resmi Vosk](https://alphacephei.com/vosk/models).
+Alur utama dimulai dari mikrofon, dilanjutkan dengan pemeriksaan format audio, pengenalan suara lokal, pemeriksaan perintah final, dan navigasi slide. Transkripsi ditampilkan pada antarmuka agar pengguna dapat memeriksa hasil pengenalan. Audio yang sama juga diproses melalui ekstraksi MFCC manual untuk menampilkan fitur, tanpa digunakan sebagai pemicu navigasi pada implementasi saat ini.
 
-Satu model digunakan dengan dua konfigurasi decoder: pengenalan umum untuk transkripsi dan pengenalan dengan kosakata terbatas untuk kandidat perintah. Keduanya tidak berarti dua model baru dilatih.
+### Rencana Eksperimen
 
-**Pelatihan model baru dan perbandingan banyak model tidak dimasukkan dalam ruang lingkup proposal dasar.** Brief memperbolehkan model pretrained dan meminta evaluasi kondisi sistem; tidak menetapkan jumlah model pembanding. Perbandingan pada proposal ini berfokus pada pembicara dan kecepatan bicara.
+Kami akan melakukan pengujian baseline, E2 atau pembicara berbeda, dan E3 atau kecepatan bicara berbeda. Penamaan kondisi mengikuti bagian Experimental Evaluation pada brief proyek.
 
-### 7.3 Ekstraksi fitur manual
+- **Baseline:** salah satu penguji membaca skrip pada kecepatan normal di ruang relatif tenang dengan mikrofon tetap. Hasilnya digunakan sebagai acuan awal.
+- **E2 Pembicara berbeda:** kelima penguji membaca skrip yang sama pada kecepatan normal untuk melihat variasi pengenalan antar-pembicara.
+- **E3 Kecepatan bicara berbeda:** kelima penguji mengulangi skrip dengan kecepatan lebih cepat. Hasil normal dan lebih cepat dibandingkan pada penguji yang sama.
 
-MFCC akan dihitung secara manual melalui framing, Hamming window, FFT, Mel filter bank, log energi, dan DCT. Hasilnya digunakan untuk menampilkan serta menjelaskan karakteristik fitur audio.
+Mikrofon, jarak, lingkungan, skrip, dan konfigurasi model dijaga sama sejauh memungkinkan. Kecepatan diubah melalui pembacaan langsung, bukan dengan mempercepat berkas audio, dan durasi bacaan dicatat untuk memeriksa perbedaan kondisi. Setiap sesi dimulai dari slide satu dengan urutan perintah yang tujuan akhirnya telah ditetapkan. Hasil LibriSpeech dilaporkan terpisah dan tidak digunakan untuk menyimpulkan pengaruh pembicara melalui perbandingan langsung dengan rekaman pengguna.
 
-Pada pendekatan pretrained ini, **MFCC manual merupakan cabang analisis terpisah dan tidak menjadi input Vosk**, karena Vosk menjalankan pemrosesan fitur internalnya sendiri. Kesesuaian cabang analisis ini dengan arahan dosen mengenai ekstraksi fitur manual perlu dipastikan dalam peninjauan proposal; keduanya tidak akan diklaim sebagai proses yang sama.
+Dalam pengujian aplikasi, kami akan mencatat perintah yang perlu diulang, kegagalan pengenalan, serta perpindahan slide yang salah. Setelah mencoba aplikasi, setiap penguji akan memberikan penilaian skala 1 sampai 5 dan komentar mengenai kemudahan penggunaan, kejelasan keluaran, responsivitas, serta kepuasan. Komentar tersebut akan dibahas bersama hasil teknis agar penyebab masalah dapat ditelusuri.
 
-## 8. Rencana Eksperimen dan Pengujian Pengguna
+## Metrik Evaluasi
 
-Rencana eksperimen mengikuti Bagian 12 *Experimental Evaluation* pada brief: baseline dan kondisi yang memengaruhi pengenalan suara. Dipilih dua kondisi yang relevan, yaitu **E2: different speakers** dan **E3: different speaking speed**. Penamaan ini mengikuti brief, bukan penomoran eksperimen pada rencana proyek lama.
+Kami akan menggunakan metrik berikut untuk mengevaluasi pengenalan suara dan fungsi aplikasi:
 
-| Pengujian | Kondisi | Tujuan |
-|---|---|---|
-| **Baseline** | Salah satu penguji sebagai pembicara acuan, ruang relatif tenang, mikrofon tetap, dan kecepatan bicara normal. | Menetapkan hasil awal untuk skrip presentasi dan perintah. |
-| **E2 - Pembicara berbeda** | Kelima penguji membaca skrip yang sama pada kecepatan normal. | Menilai variasi hasil antar-pembicara. |
-| **E3 - Kecepatan bicara berbeda** | Kelima penguji mengulangi skrip pada kecepatan lebih cepat. | Membandingkan hasil normal dan lebih cepat pada orang yang sama. |
+1. **Word Error Rate atau WER:** menghitung substitusi, penghapusan, dan penambahan kata dibandingkan dengan transkrip referensi. Rumusnya adalah WER = (S + D + I) / N × 100%, dengan N sebagai jumlah kata referensi. WER transkripsi umum dan kandidat perintah dilaporkan secara terpisah.
+2. **Keberhasilan aksi:** persentase perintah yang menghasilkan jenis aksi dan nomor slide akhir sesuai tujuan.
+3. **False reject rate:** persentase perintah valid yang tidak menghasilkan aksi.
+4. **Aksi tidak diinginkan:** jumlah perpindahan slide ketika pengguna tidak memberikan perintah, disertai durasi pengamatan.
+5. **Real Time Factor atau RTF:** perbandingan waktu pemrosesan dengan durasi audio. Hasil pemrosesan berkas ini tidak langsung dianggap sebagai ukuran responsivitas antarmuka.
+6. **Penilaian pengguna:** skor dan komentar mengenai pengalaman menggunakan aplikasi.
 
-Mikrofon, jarak ke mikrofon, lingkungan, konfigurasi model, dan skrip dijaga sama sejauh memungkinkan. Setiap sesi dimulai kembali dari slide satu. Kecepatan diubah melalui pembacaan langsung, bukan mempercepat berkas audio. Durasi bacaan dicatat untuk memeriksa perbedaan kondisi. Hasil E2 dilaporkan per penguji; perbandingan E3 dilakukan dalam masing-masing penguji agar perbedaan pembicara tidak dianggap sebagai pengaruh kecepatan.
+Normalisasi huruf, tanda baca, dan angka ditetapkan sebelum penilaian serta diterapkan sama pada referensi dan keluaran. Contoh kesalahan akan dianalisis untuk melihat kata atau perintah yang sering tertukar. Rencana pengujian ini belum dinyatakan sebagai hasil eksperimen akhir.
 
-Subset LibriSpeech diuji secara terpisah sebagai benchmark transkripsi publik. Hasilnya tidak langsung dibandingkan dengan rekaman pengguna untuk menyimpulkan pengaruh pembicara karena isi dan kondisi rekamannya berbeda.
+## Risiko dan Mitigasi
 
-Dalam pengujian aplikasi, setiap penguji diminta membuka presentasi uji, memberi perintah navigasi, dan melanjutkan penjelasan biasa. Peneliti mencatat kegagalan pengenalan, perpindahan slide yang salah, dan kebutuhan mengulang perintah. Setelah itu, penguji memberikan penilaian skala 1-5 dan komentar singkat mengenai kemudahan penggunaan, kejelasan keluaran, responsivitas, dan kepuasan.
+Berdasarkan eksplorasi prototipe, salah satu kendala yang ditemukan adalah ucapan yang berubah menjadi kata lain atau tidak dikenali dengan baik. Kondisi ini dapat menyebabkan pengguna mengulang perintah. Untuk menguranginya, kami akan memeriksa mikrofon dan kualitas rekaman, menggunakan decoder perintah terfokus, serta menganalisis pola kesalahan pengucapan antar-pengguna.
 
-Feedback akan dihubungkan dengan hasil teknis. Misalnya, keluhan bahwa perintah sering perlu diulang akan diperiksa bersama jumlah perintah yang tidak menghasilkan aksi. Seluruh kegiatan pada bagian ini merupakan rencana; hasil dan feedback hanya dilaporkan setelah pengujian benar-benar dilakukan.
+Risiko lain adalah kalimat penjelasan dianggap sebagai perintah sehingga slide berpindah tanpa diminta. Sistem akan memeriksa pola perintah lengkap, skor pengenalan, dan hasil final serta menyediakan tombol Stop untuk menghentikan penerimaan aksi. Kalimat bukan perintah juga dimasukkan dalam pengujian untuk mengamati risiko tersebut.
 
-## 9. Metrik Evaluasi
+Kesalahan arah, nomor slide, aksi ganda, dan hasil yang muncul setelah sesi dihentikan merupakan kasus yang perlu dicegah dan diuji. Mitigasinya dilakukan melalui validasi tujuan, pembacaan kembali posisi slide, pemeriksaan identitas kejadian, pembatasan antrean, serta penolakan aksi dari sesi yang sudah berhenti. Kasus-kasus ini belum semuanya dinyatakan sebagai kejadian yang telah dialami pengguna.
 
-| Metrik | Apa yang dinilai |
-|---|---|
-| **Word Error Rate (WER)** | Kesalahan kata berupa substitusi, penghapusan, dan penambahan dibandingkan transkrip referensi. |
-| **Keberhasilan aksi** | Persentase perintah yang menghasilkan jenis aksi dan nomor slide akhir sesuai tujuan. |
-| **False reject rate** | Persentase perintah valid yang tidak menghasilkan aksi. |
-| **Aksi tidak diinginkan** | Jumlah aksi saat pengguna tidak memberikan perintah, disertai durasi pengamatan. |
-| **Real-Time Factor (RTF)** | Perbandingan waktu pemrosesan dengan durasi audio sebagai indikator kemampuan pemrosesan. |
-| **Penilaian pengguna** | Skor dan komentar mengenai kemudahan, kejelasan, responsivitas, serta kepuasan. |
+## Sumber Acuan
 
-WER dihitung dengan rumus **WER = (S + D + I) / N × 100%**, dengan S sebagai substitusi, D penghapusan, I penambahan, dan N jumlah kata referensi. WER transkripsi umum dan WER kandidat perintah dilaporkan terpisah agar keluaran yang kosakatanya dibatasi tidak dianggap sebagai hasil transkripsi umum.
+- FINAL_PROJECT_Speech_Recognition_CASE, terutama ketentuan pengenalan lokal dan model pretrained, lima penguji, eksperimen, metrik, serta analisis kesalahan.
+- [LibriSpeech ASR Corpus pada OpenSLR](https://www.openslr.org/12)
+- [Daftar model Vosk](https://alphacephei.com/vosk/models)
 
-Normalisasi huruf, tanda baca, dan penulisan angka ditetapkan sebelum penilaian serta diterapkan sama pada referensi dan keluaran. Contoh kesalahan akan dianalisis untuk melihat kata atau perintah yang sering tertukar. RTF dihitung sebagai waktu pemrosesan dibagi durasi audio; hasil pemrosesan berkas tidak dianggap sebagai bukti langsung responsivitas antarmuka saat digunakan.
+## Catatan Alur untuk Presentasi
 
-## 10. Risiko dan Mitigasi
+### Alur Penggunaan Prototipe
 
-Risiko berikut dirumuskan dari kegagalan pengenalan dan pemrosesan audio pada eksplorasi awal, serta kasus navigasi yang telah ditangani dalam pengembangan. Tidak semua risiko sudah terjadi pada pengguna; salah arah, salah nomor, dan aksi ganda tetap merupakan kasus yang perlu dicegah dan diuji.
+1. Buka aplikasi dan pilih Demo slides untuk demonstrasi awal. Untuk penggunaan PowerPoint, buka presentasi lalu hubungkan target melalui aplikasi.
+2. Klik Mulai mendengarkan dan ucapkan satu perintah, misalnya “Next slide”, kemudian beri jeda.
+3. Mikrofon menangkap audio dan mengirimkannya secara bertahap ke Vosk. Panel pretrained menampilkan transkripsi dan kandidat perintah.
+4. Aplikasi memeriksa hasil final, pola perintah, skor, dan nomor tujuan. Perintah yang diterima dijalankan, lalu posisi slide dan riwayat aksi diperbarui.
+5. Audio yang sama dihitung menjadi MFCC manual dan ditampilkan sebagai heatmap serta angka fitur. Cabang ini belum menghasilkan teks atau aksi.
+6. Klik Stop setelah demo. Pilihan mikrofon dan diagnostik tersedia melalui Pengaturan.
 
-| Risiko | Dampak | Mitigasi yang direncanakan |
-|---|---|---|
-| Ucapan tidak dikenali atau berubah menjadi kata lain. | Perintah perlu diulang dan transkrip sulit dipahami. | Memeriksa pilihan mikrofon dan kualitas rekaman, menyediakan contoh pengucapan, memakai decoder perintah terfokus, serta menganalisis kesalahan antar-pengguna. |
-| Kalimat penjelasan dianggap sebagai perintah. | Slide berpindah tanpa diminta. | Memeriksa pola perintah lengkap dan skor, menolak teks sementara, menguji kalimat bukan perintah, dan menyediakan Stop untuk menonaktifkan aksi. |
-| Perintah dikenali tetapi arah atau nomor slide tidak sesuai. | Presenter kehilangan alur penjelasan. | Memvalidasi aksi dan nomor tujuan, membaca kembali posisi slide dari PowerPoint, dan menampilkan riwayat aksi. |
-| Satu perintah diproses lebih dari sekali. | Slide berpindah beberapa langkah. | Menggunakan identitas kejadian pengenalan untuk mencegah pemrosesan ulang kejadian yang sama. |
-| Pemrosesan audio tertinggal atau hasil muncul setelah pengguna berhenti. | Perintah berpotensi dijalankan pada waktu yang tidak diinginkan. | Membatasi antrean, menghentikan sesi ketika audio bermasalah, dan menolak aksi dari sesi yang sudah dihentikan. |
+### Hubungan Dataset Model dan MFCC
 
----
+Model pretrained sudah memiliki bobot hasil pelatihan dari pembuatnya. Prototipe memuat bobot tersebut untuk inferensi lokal. Mengulang ucapan saat demo tidak otomatis melatih ulang model. LibriSpeech dan rekaman pengguna dalam proposal ini digunakan untuk evaluasi, sedangkan kode proyek menangani mikrofon, integrasi recognizer, pemeriksaan perintah, navigasi, antarmuka, pencatatan, serta MFCC manual.
 
-**Acuan brief:** `FINAL_PROJECT_Speech_Recognition_CASE`, terutama Bagian 3 dan 10 mengenai streaming/transkripsi, Bagian 6 mengenai minimum lima penguji, Bagian 11 mengenai model lokal dan pretrained, serta Bagian 12-14 mengenai eksperimen, metrik, dan analisis kesalahan. Dokumen ini adalah proposal ruang lingkup dasar, bukan laporan hasil eksperimen akhir.
+Dua panel pada prototipe menunjukkan keluaran ASR pretrained dan analisis fitur MFCC. Saat ini belum ada classifier yang memetakan MFCC manual menjadi kata. Dengan demikian, kedua panel belum menunjukkan dua model pengenal yang dapat dibandingkan akurasinya. Jika dosen mewajibkan MFCC manual sebagai input model, jalur pengembangan yang perlu ditambahkan adalah MFCC, model pengenal perintah, lalu label perintah, disertai data berlabel, pelatihan, dan evaluasi tersendiri.
+
+### Contoh Penjelasan saat Demo
+
+“Prototipe kami menangkap suara mikrofon dan memprosesnya secara lokal menggunakan Vosk pretrained. Hasil pengenalan ditampilkan sebagai teks, kemudian perintah final yang valid digunakan untuk menggerakkan slide. Audio yang sama juga kami proses menjadi MFCC secara manual dan tampilkan pada panel terpisah. Untuk saat ini, MFCC digunakan sebagai analisis fitur. Kami ingin memastikan apakah fitur tersebut wajib menjadi masukan model pengenal sesuai arahan proyek.”
+
+### Pertanyaan untuk Dosen
+
+Apakah hasil MFCC manual wajib menjadi input model pengenal, atau implementasi dan analisis MFCC terpisah dapat memenuhi ketentuan ekstraksi fitur? Jawaban ini akan menentukan apakah tahap berikutnya berfokus pada evaluasi sistem pretrained atau penambahan model pengenal berbasis MFCC.
