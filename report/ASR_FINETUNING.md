@@ -83,3 +83,13 @@ Skrip menjalankan enam langkah AdamW dengan learning rate 1e-5 pada layer decode
 Pilot selesai dan checkpoint v2 berhasil dibuka ulang. Hash parameter terlatih setelah reload sama dengan hash setelah training. Sebanyak 4.202.971 nilai parameter berubah. Pada satu contoh test Garren, baik Whisper pretrained maupun hasil fine-tuning menghasilkan "Go to slide four.", WER 0%, dan 1/1 proposal aksi benar. Tidak terlihat perubahan skor pada contoh ini. Hasil ini membuktikan mekanisme training berjalan dan checkpoint dapat dipakai untuk decode offline. Integrasi live dan evaluasi final menunggu cakupan label yang lebih luas. Aplikasi tetap memakai Vosk.
 
 Checkpoint, audio, dan hasil per klip tersimpan lokal. Sumber checkpoint: [OpenAI Whisper base.en](https://huggingface.co/openai/whisper-base.en).
+
+## Uji lewat mikrofon di branch eksperimen
+
+Jalankan aplikasi dengan perintah berikut dari folder voice-slide.
+
+    .venv/Scripts/python.exe -m app.main
+
+Di Settings pilih Whisper Fine-tuned (Pilot) dan Direct commands, lalu kembali ke Demo slides dan tekan Start Listening. Ucapkan perintah bahasa Inggris dan beri jeda kira-kira satu detik setelah tiap ucapan. Profil memakai checkpoint lokal models/whisper-base.en-confirmed-pilot-v2 serta PyTorch, Transformers, dan faster-whisper di virtual environment. Light English tetap menjadi profil awal dan Command assist berlaku untuk Vosk.
+
+Whisper menunggu akhir ucapan lalu mengirim teks final ke parser yang sama. Uji otomatis dengan WAV Garren sebagai pengganti input mikrofon mengarahkan deck demo ke slide 4. Hasil ini belum mengukur latensi dari mikrofon fisik atau risiko salah aksi pada percakapan biasa. Mulailah dengan deck demo agar bisa membandingkan teks dan posisi slide sebelum menguji presentasi PowerPoint.

@@ -78,6 +78,14 @@ MODEL_PROFILES = {
     "balanced": {"name": "vosk-model-en-us-0.22-lgraph", "size_mb": 128,
                  "label": "Balanced English (experimental)", "queue_blocks": 48, "max_queue_ms": 1000},
 }
+WHISPER_LIVE_PROFILE = "whisper-pilot"
+LIVE_MODEL_PROFILES = {
+    **MODEL_PROFILES,
+    WHISPER_LIVE_PROFILE: {"name": "whisper-base.en-confirmed-pilot-v2",
+                           "label": "Whisper Fine-tuned (Pilot)",
+                           "queue_blocks": 200, "max_queue_ms": 4000},
+}
+
 DEFAULT_MODEL_PROFILE = "light"
 
 

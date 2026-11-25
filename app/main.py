@@ -134,9 +134,10 @@ class Prototype:
             self.parser.reset()
             mode = self.selected_command_mode()
             self.parser = CommandParser(require_prefix=mode == "wake")
-            profile = next(key for key, item in config.MODEL_PROFILES.items() if item["label"] == self.model_profile.get())
+            profile = next(key for key, item in config.LIVE_MODEL_PROFILES.items() if item["label"] == self.model_profile.get())
+            command_assist = self.command_assist.get() and profile != config.WHISPER_LIVE_PROFILE
             self.session.start(self.devices.get(self.device.get()), model_profile=profile,
-                               command_assist=self.command_assist.get(), record_audio=self.record_audio.get(), command_mode=mode)
+                               command_assist=command_assist, record_audio=self.record_audio.get(), command_mode=mode)
             self.active_session = self.session.session_id
             self.last_vector = None
             self.last_mfcc = None
@@ -160,7 +161,7 @@ class Prototype:
             self.status.set("Menyiapkan mikrofon...")
             self.set_command(self.command_hint())
             self.log("start", device=self.device.get(), model_profile=profile,
-                     command_assist=self.command_assist.get(), record_audio=self.record_audio.get(),
+                     command_assist=command_assist, record_audio=self.record_audio.get(),
                      session_id=self.active_session, command_mode=mode)
         except Exception as exc:
             if isinstance(exc, PowerPointError):
