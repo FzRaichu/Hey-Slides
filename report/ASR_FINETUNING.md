@@ -69,3 +69,17 @@ Untuk membuat prepared-v2 dari hasil audit awal, jalankan:
     .venv/Scripts/python.exe -m scripts.prepare_finetuning_audio --reuse-from dataset/prepared-v1 --out dataset/prepared-v2
 
 Tanpa opsi --reuse-from, semua sumber diproses ulang. Pada audit revisi, hash 108 sumber, format WAV 294 potongan, serta penetapan split per speaker diperiksa.
+
+## Pilot fine-tuning Whisper pada label terkonfirmasi
+
+Empat potongan mendapat konfirmasi manusia. Tiga potongan Kaye untuk training, yaitu Previous slide pada 0,524 dan 5,644 detik serta Slide 7 pada 0,000 detik. Satu potongan Garren untuk test, yaitu go_to_slide_4 pada 0,000 detik. Simpan label tersebut dalam metadata-confirmed.csv di dataset/prepared-v2. Pembicara, file sumber, dan hash audio diperiksa agar tidak tumpang tindih antar split. Belum ada potongan validation yang terkonfirmasi.
+
+Kaldi untuk Vosk Light belum siap. Pilot ini memakai checkpoint alternatif Whisper base.en agar pembaruan bobot pretrained bisa diuji secara lokal. Gunakan checkpoint resmi openai/whisper-base.en revision 911407f4214e0e1d82085af863093ec0b66f9cd6 dan salin ke models/whisper-base.en-trainable. SHA-256 model.safetensors adalah d4dd5542fd6a1d35639e21384238f3bfe6c557c849d392b5905d33ee29e71db5. Lingkungan pilot memakai PyTorch CPU 2.7.1 dan Transformers 4.51.3.
+
+    .venv/Scripts/python.exe -m scripts.finetune_whisper_pilot dataset/prepared-v2/metadata-confirmed.csv --out models/whisper-base.en-confirmed-pilot-v2
+
+Skrip menjalankan enam langkah AdamW dengan learning rate 1e-5 pada layer decoder terakhir. Layer lain dibekukan. Semua pengaturan tetap sebelum pengujian. Audio test hanya dipakai untuk skor baseline dan hasil akhir, dan tidak pernah masuk optimizer. Skrip menyimpan loss, hash bobot dan manifest, jumlah nilai parameter yang berubah, serta keluaran model pada test di pilot-results.json. Satu contoh test tidak cukup untuk menilai peningkatan, generalisasi, atau kesiapan demo. Whisper memerlukan jalur inference berbeda dari aplikasi Vosk saat ini.
+
+Pilot selesai dan checkpoint v2 berhasil dibuka ulang. Hash parameter terlatih setelah reload sama dengan hash setelah training. Sebanyak 4.202.971 nilai parameter berubah. Pada satu contoh test Garren, baik Whisper pretrained maupun hasil fine-tuning menghasilkan "Go to slide four.", WER 0%, dan 1/1 proposal aksi benar. Tidak terlihat perubahan skor pada contoh ini. Hasil ini membuktikan mekanisme training berjalan dan checkpoint dapat dipakai untuk decode offline. Integrasi live dan evaluasi final menunggu cakupan label yang lebih luas. Aplikasi tetap memakai Vosk.
+
+Checkpoint, audio, dan hasil per klip tersimpan lokal. Sumber checkpoint: [OpenAI Whisper base.en](https://huggingface.co/openai/whisper-base.en).
