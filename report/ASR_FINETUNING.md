@@ -31,3 +31,29 @@ Evaluasi memakai blok audio dan decoder Vosk dari aplikasi, mode direct, tanpa m
 Jalankan prototipe dengan `.venv/Scripts/python.exe -m app.main`. MFCC manual saat ini menghasilkan panel heatmap, ekspor fitur, dan telemetri yang juga membawa level mikrofon. Jika dihapus, panel dan ekspor perlu dilepas, level mikrofon tetap perlu dihitung dari PCM, dan pengujian UI perlu disesuaikan. Ekstraksi internal Kaldi merupakan bagian dari model Vosk.
 
 Alur eksperimen adalah `rekaman sumber → audit format dan potongan → verifikasi teks → split per speaker → model pretrained dan training → evaluasi test yang sama → profil model opsional bila kompatibel`. Alur live saat ini adalah `mikrofon → PCM → Vosk → hasil final → parser → navigasi deck atau PowerPoint`.
+## Hasil audit lokal
+
+Terdapat 108 file sumber dengan total 772,47 detik. Semua bersample rate 48 kHz. WAV adalah PCM16 stereo. M4A berisi AAC, mono untuk Garren dan stereo untuk Kaye. Setelah konversi dan segmentasi, ada 303 kandidat WAV dengan total 552,11 detik. Format keluaran, hash sumber, batas potongan, dan tidak adanya salinan identik antar split sudah diperiksa.
+
+| Speaker | Sumber | Kandidat | Cocok otomatis | Perlu review | Split |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Daryl | 12 | 52 | 17 | 35 | Train |
+| Dean | 60 | 60 | 17 | 43 | Validation |
+| Ferciano | 12 | 61 | 28 | 33 | Train |
+| Garren | 12 | 65 | 19 | 46 | Test |
+| Kaye | 12 | 65 | 25 | 40 | Train |
+| Total | 108 | 303 | 106 | 197 | |
+
+Ada 15 sumber dengan jumlah rentang suara berbeda dari jumlah yang diharapkan. Jumlah rentang bukan hitungan pasti pengucapan. Hasil lokal di dataset/prepared-v1 memuat review_sources.csv untuk sumber, review_sources_context.csv untuk transkripsi otomatis satu file utuh pada kasus tersebut, dan review_queue.csv untuk potongan yang tertahan. Alasan dapat bertumpang tindih: 86 hipotesis tidak cocok, 74 kandidat berasal dari sumber yang jumlah rentangnya berbeda, 57 dekat batas sumber, 24 berpotensi clipping, dan 1 di luar batas durasi. Seluruh kandidat tersimpan. Belum ada label yang dikonfirmasi untuk eksperimen final.
+
+Daryl/next.wav dan Daryl/previous.wav masing-masing menunjukkan satu perintah menurut pemeriksaan rentang dan transkripsi utuh. Untuk Ferciano/8.wav kedua pemeriksaan menunjukkan kemungkinan enam pengulangan. Pada Dean/GoToSlide1(4) .wav, detektor memisah dua bagian tetapi transkripsi utuh menghasilkan satu perintah. Kasus tersebut perlu didengarkan atau dikonfirmasi oleh perekam.
+
+## Baseline provisional
+
+Kedua profil Vosk pretrained diuji pada 19 potongan Garren yang cocok otomatis, mencakup enam jenis perintah dan 58 kata referensi. Hash manifest dan hash audio cocok antar percobaan. Untuk Light maupun Balanced, mode transkripsi umum menghasilkan 2 kesalahan kata (WER 3,45%) dan 17/19 proposal aksi yang benar (89,47%). Decoder grammar menghasilkan WER 0/58 dan 19/19 proposal aksi yang benar. Semua proposal yang benar di subset ini selesai saat EOF. Clip dipotong dekat ucapan sehingga hasil EOF ini belum menunjukkan hasil live. Potongan yang tertahan dan kelas perintah lain tidak tercakup, sehingga seleksi kandidat dapat membuat angka terlihat lebih baik. Kedua profil masih pretrained dan skor tersebut tidak mengukur manfaat fine-tuning.
+
+File rinci lokal adalah baseline-light-provisional.json dan baseline-balanced-provisional.json. Skrip evaluasi memakai label yang dikonfirmasi secara default. Agar hasil berikutnya bisa diperbandingkan, ulangi baseline untuk manifest test final setelah review dan jalankan model fine-tuned dengan opsi --model pada manifest tersebut tanpa mengubah parameter decoder.
+
+### Versi audit
+
+Audit ini menggunakan PyAV 19.0.1 dan faster-whisper 1.2.1. Model audit lokal adalah Systran/faster-whisper-base.en, revisi 3d3d5dee26484f91867d81cb899cfcf72b96be6c. Parameter segmentasi disimpan di scripts/prepare_finetuning_audio.py.
