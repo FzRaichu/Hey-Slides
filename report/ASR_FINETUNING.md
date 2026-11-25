@@ -57,3 +57,15 @@ File rinci lokal adalah baseline-light-provisional.json dan baseline-balanced-pr
 ### Versi audit
 
 Audit ini menggunakan PyAV 19.0.1 dan faster-whisper 1.2.1. Model audit lokal adalah Systran/faster-whisper-base.en, revisi 3d3d5dee26484f91867d81cb899cfcf72b96be6c. Parameter segmentasi disimpan di scripts/prepare_finetuning_audio.py.
+
+## Revisi setelah konfirmasi anggota
+
+Manifest aktif ada di dataset/prepared-v2. Daryl/next.wav dan Daryl/previous.wav disimpan masing-masing sebagai satu pengucapan. Dean/GoToSlide1(4) .wav tetap utuh sebagai satu pengucapan, walau VAD menemukan dua bagian suara. Ferciano/8.wav dan Kaye/Slide 1.m4a masing-masing menghasilkan enam potongan. Semua 12 sumber Garren dan 11 sumber Kaye lainnya masing-masing menghasilkan lima potongan. Parameter untuk sepuluh sumber yang dipotong ulang dicatat dalam skrip; parameter dipilih dari batas audio dan jumlah pengucapan yang dikonfirmasi, tanpa memakai skor baseline Vosk.
+
+Dari 108 sumber, terdapat 294 kandidat (151 cocok otomatis, 143 perlu review). Semua jumlah per sumber sesuai daftar pengucapan. Antrean review yang baru mencakup perbedaan transkripsi, potongan dekat awal/akhir sumber, dan kemungkinan clipping. Konfirmasi jumlah pengucapan tidak mengisi label transkrip. Baseline provisional di atas menggunakan prepared-v1 dan tidak berlaku untuk prepared-v2.
+
+Untuk membuat prepared-v2 dari hasil audit awal, jalankan:
+
+    .venv/Scripts/python.exe -m scripts.prepare_finetuning_audio --reuse-from dataset/prepared-v1 --out dataset/prepared-v2
+
+Tanpa opsi --reuse-from, semua sumber diproses ulang. Pada audit revisi, hash 108 sumber, format WAV 294 potongan, serta penetapan split per speaker diperiksa.
