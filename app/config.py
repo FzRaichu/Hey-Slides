@@ -79,11 +79,16 @@ MODEL_PROFILES = {
                  "label": "Balanced English (experimental)", "queue_blocks": 48, "max_queue_ms": 1000},
 }
 WHISPER_LIVE_PROFILE = "whisper-pilot"
+WHISPER_FINAL_PROFILE = "whisper-final"
+WHISPER_LIVE_PROFILES = (WHISPER_LIVE_PROFILE, WHISPER_FINAL_PROFILE)
 LIVE_MODEL_PROFILES = {
     **MODEL_PROFILES,
     WHISPER_LIVE_PROFILE: {"name": "whisper-base.en-confirmed-pilot-v2",
                            "label": "Whisper Fine-tuned (Pilot)",
                            "queue_blocks": 200, "max_queue_ms": 4000},
+    WHISPER_FINAL_PROFILE: {"name": "whisper-base.en-final-v1",
+                            "label": "Whisper Fine-tuned (Final)",
+                            "queue_blocks": 200, "max_queue_ms": 4000},
 }
 
 DEFAULT_MODEL_PROFILE = "light"

@@ -51,7 +51,7 @@ class MicrophoneSession:
 
     def _run(self, device, model_profile, model_dir, command_assist=True, record_audio=False, command_mode="wake"):
         profile_settings = config.LIVE_MODEL_PROFILES[model_profile]
-        use_whisper = model_profile == config.WHISPER_LIVE_PROFILE
+        use_whisper = model_profile in config.WHISPER_LIVE_PROFILES
         command_assist = command_assist and not use_whisper
         audio = queue.Queue(maxsize=profile_settings["queue_blocks"])
         max_age_ms = profile_settings["max_queue_ms"]

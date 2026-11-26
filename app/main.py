@@ -135,7 +135,7 @@ class Prototype:
             mode = self.selected_command_mode()
             self.parser = CommandParser(require_prefix=mode == "wake")
             profile = next(key for key, item in config.LIVE_MODEL_PROFILES.items() if item["label"] == self.model_profile.get())
-            command_assist = self.command_assist.get() and profile != config.WHISPER_LIVE_PROFILE
+            command_assist = self.command_assist.get() and profile not in config.WHISPER_LIVE_PROFILES
             self.session.start(self.devices.get(self.device.get()), model_profile=profile,
                                command_assist=command_assist, record_audio=self.record_audio.get(), command_mode=mode)
             self.active_session = self.session.session_id
