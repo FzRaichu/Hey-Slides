@@ -61,7 +61,8 @@ class Prototype:
         self.slide_number = tk.StringVar()
         self.devices = {"Default microphone": None}
         self.device = tk.StringVar(value="Default microphone")
-        self.model_profile = tk.StringVar(value=config.MODEL_PROFILES[config.DEFAULT_MODEL_PROFILE]["label"])
+        default_profile = config.LIVE_MODEL_PROFILES[config.DEFAULT_LIVE_MODEL_PROFILE]
+        self.model_profile = tk.StringVar(value=default_profile["label"])
         self.audio_quality = tk.StringVar(value=IDLE_LEVEL)
         self.command_assist = tk.BooleanVar(value=True)
         self.record_audio = tk.BooleanVar(value=False)

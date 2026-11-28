@@ -355,7 +355,8 @@ def build_settings(ui):
     ui.play_button = _neutral_button(setup, text="Putar rekaman terakhir", command=ui.play_recording,
                                      state="disabled", width=190, height=34)
     ui.play_button.pack(anchor="w", padx=8, pady=(14, 6))
-    note(setup, "Default demo: Light English + Direct commands + Command assist.\n"
+    default_model = config.LIVE_MODEL_PROFILES[config.DEFAULT_LIVE_MODEL_PROFILE]["label"]
+    note(setup, f"Default demo: {default_model} + Direct commands.\n"
                 "Pengaturan audio dikunci selama sesi. Rekaman mati secara default.", pady=(8, 0))
 
     caption(diagnostics, "Pengukuran pemrosesan")
