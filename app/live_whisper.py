@@ -1,4 +1,4 @@
-"""Pause-based microphone input for the local fine-tuned Whisper pilot."""
+"""Pause-based microphone input for local fine-tuned speech models."""
 
 from collections import deque
 from pathlib import Path
@@ -79,7 +79,36 @@ class LiveWhisper:
         return self.processor.batch_decode(tokens, skip_special_tokens=True)[0].strip()
 
 
-class WhisperUtteranceRecognizer:
+class LiveWav2Vec2:
+    def __init__(self, path):
+        path = Path(path)
+        if not (path / "model.safetensors").is_file():
+            raise FileNotFoundError(f"Fine-tuned local checkpoint missing: {path}")
+        try:
+            import torch
+            from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
+        except ImportError as exc:
+            raise RuntimeError("Wav2Vec2 needs PyTorch and Transformers in this Python environment.") from exc
+
+        self.torch = torch
+        torch.set_num_threads(4)
+        self.processor = Wav2Vec2Processor.from_pretrained(path, local_files_only=True)
+        self.model = Wav2Vec2ForCTC.from_pretrained(
+            path, local_files_only=True, use_safetensors=True
+        ).eval()
+
+    def transcribe(self, samples):
+        if not speech_spans(samples):
+            return ""
+        audio = self.processor.feature_extractor(
+            samples, sampling_rate=config.SAMPLE_RATE, return_tensors="pt"
+        )
+        with self.torch.inference_mode():
+            tokens = self.model(input_values=audio.input_values).logits.argmax(dim=-1)
+        return self.processor.batch_decode(tokens)[0].strip()
+
+
+class UtteranceRecognizer:
     def __init__(self, model):
         self.model = model
         self.buffer = SpeechBuffer()

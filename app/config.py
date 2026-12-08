@@ -80,7 +80,10 @@ MODEL_PROFILES = {
 }
 WHISPER_LIVE_PROFILE = "whisper-pilot"
 WHISPER_FINAL_PROFILE = "whisper-final"
-WHISPER_LIVE_PROFILES = (WHISPER_LIVE_PROFILE, WHISPER_FINAL_PROFILE)
+WHISPER_TINY_PROFILE = "whisper-tiny-comparison"
+WAV2VEC2_PROFILE = "wav2vec2-comparison"
+WHISPER_LIVE_PROFILES = (WHISPER_LIVE_PROFILE, WHISPER_FINAL_PROFILE, WHISPER_TINY_PROFILE)
+BUFFERED_LIVE_PROFILES = (*WHISPER_LIVE_PROFILES, WAV2VEC2_PROFILE)
 LIVE_MODEL_PROFILES = {
     **MODEL_PROFILES,
     WHISPER_LIVE_PROFILE: {"name": "whisper-base.en-confirmed-pilot-v2",
@@ -89,6 +92,12 @@ LIVE_MODEL_PROFILES = {
     WHISPER_FINAL_PROFILE: {"name": "whisper-base.en-final-v1",
                             "label": "Whisper Fine-tuned (Final)",
                             "queue_blocks": 200, "max_queue_ms": 4000},
+    WHISPER_TINY_PROFILE: {"name": "asr-comparison-v1/whisper-tiny.en",
+                           "label": "Whisper Tiny English (Fine-tuned)",
+                           "queue_blocks": 200, "max_queue_ms": 4000},
+    WAV2VEC2_PROFILE: {"name": "asr-comparison-v1/wav2vec2-base-960h",
+                      "label": "Wav2Vec2 English (Fine-tuned)",
+                      "queue_blocks": 200, "max_queue_ms": 4000},
 }
 
 DEFAULT_MODEL_PROFILE = "light"

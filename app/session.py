@@ -11,7 +11,7 @@ import numpy as np
 from app import config
 from app.features import ManualMFCC
 from app.recognition import StreamingRecognizer, load_model
-from app.live_whisper import LiveWhisper, WhisperUtteranceRecognizer
+from app.live_whisper import LiveWav2Vec2, LiveWhisper, UtteranceRecognizer
 from app.command_recognition import CommandRecognizer, align_command_endpoint
 
 
@@ -51,8 +51,8 @@ class MicrophoneSession:
 
     def _run(self, device, model_profile, model_dir, command_assist=True, record_audio=False, command_mode="wake"):
         profile_settings = config.LIVE_MODEL_PROFILES[model_profile]
-        use_whisper = model_profile in config.WHISPER_LIVE_PROFILES
-        command_assist = command_assist and not use_whisper
+        buffered = model_profile in config.BUFFERED_LIVE_PROFILES
+        command_assist = command_assist and not buffered
         audio = queue.Queue(maxsize=profile_settings["queue_blocks"])
         max_age_ms = profile_settings["max_queue_ms"]
         discontinuity = threading.Event()
@@ -77,11 +77,16 @@ class MicrophoneSession:
             if self._model is None or self._model_profile != model_profile:
                 # Release the previous model before loading another profile.
                 self._model = None
-                self._model = LiveWhisper(model_dir) if use_whisper else load_model(model_dir)
+                if model_profile in config.WHISPER_LIVE_PROFILES:
+                    self._model = LiveWhisper(model_dir)
+                elif model_profile == config.WAV2VEC2_PROFILE:
+                    self._model = LiveWav2Vec2(model_dir)
+                else:
+                    self._model = load_model(model_dir)
                 self._model_profile = model_profile
             if self._stop.is_set():
                 return
-            recognizer = (WhisperUtteranceRecognizer(self._model) if use_whisper
+            recognizer = (UtteranceRecognizer(self._model) if buffered
                           else StreamingRecognizer(self._model, config.SAMPLE_RATE))
             command_recognizer = CommandRecognizer(self._model, config.SAMPLE_RATE,
                                                   require_prefix=command_mode == "wake") if command_assist else None
@@ -101,7 +106,7 @@ class MicrophoneSession:
                                    blocksize=config.AUDIO_BLOCK_SAMPLES,
                                    device=device, channels=1, dtype="int16", callback=callback):
                 example = "Next slide" if command_mode == "direct" else "Hey Slides, next slide"
-                hint = " | pause after each phrase" if use_whisper else ""
+                hint = " | pause after each phrase" if buffered else ""
                 self._emit("status", text=f"Listening | say: {example}{hint}")
                 while not self._stop.is_set():
                     if discontinuity.is_set():
@@ -151,7 +156,7 @@ class MicrophoneSession:
                                    mfcc_ms=(time.perf_counter() - began) * 1000)
                         last_features = now
             # Preserve the final text on Stop, but never execute its unfinished command.
-            tail = None if use_whisper else recognizer.finish()
+            tail = None if buffered else recognizer.finish()
             if tail and tail["text"] and not discontinuity.is_set():
                 kind = tail.pop("kind")
                 self._emit(kind, **tail, utterance_id=f"{self.session_id}:tail", allow_action=False)
