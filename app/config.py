@@ -80,24 +80,40 @@ MODEL_PROFILES = {
 }
 WHISPER_LIVE_PROFILE = "whisper-pilot"
 WHISPER_FINAL_PROFILE = "whisper-final"
+WHISPER_BASE_PRETRAINED_PROFILE = "whisper-base-pretrained"
 WHISPER_TINY_PROFILE = "whisper-tiny-comparison"
+WHISPER_TINY_PRETRAINED_PROFILE = "whisper-tiny-pretrained"
 WAV2VEC2_PROFILE = "wav2vec2-comparison"
-WHISPER_LIVE_PROFILES = (WHISPER_LIVE_PROFILE, WHISPER_FINAL_PROFILE, WHISPER_TINY_PROFILE)
-BUFFERED_LIVE_PROFILES = (*WHISPER_LIVE_PROFILES, WAV2VEC2_PROFILE)
+WAV2VEC2_PRETRAINED_PROFILE = "wav2vec2-pretrained"
+WHISPER_LIVE_PROFILES = (
+    WHISPER_LIVE_PROFILE, WHISPER_FINAL_PROFILE, WHISPER_BASE_PRETRAINED_PROFILE,
+    WHISPER_TINY_PROFILE, WHISPER_TINY_PRETRAINED_PROFILE,
+)
+WAV2VEC2_LIVE_PROFILES = (WAV2VEC2_PROFILE, WAV2VEC2_PRETRAINED_PROFILE)
+BUFFERED_LIVE_PROFILES = (*WHISPER_LIVE_PROFILES, *WAV2VEC2_LIVE_PROFILES)
 LIVE_MODEL_PROFILES = {
-    **MODEL_PROFILES,
-    WHISPER_LIVE_PROFILE: {"name": "whisper-base.en-confirmed-pilot-v2",
-                           "label": "Whisper Fine-tuned (Pilot)",
-                           "queue_blocks": 200, "max_queue_ms": 4000},
     WHISPER_FINAL_PROFILE: {"name": "whisper-base.en-final-v1",
-                            "label": "Whisper Fine-tuned (Final)",
+                            "label": "Whisper Base English (Fine-tuned)",
                             "queue_blocks": 200, "max_queue_ms": 4000},
+    WHISPER_BASE_PRETRAINED_PROFILE: {"name": "whisper-base.en-trainable",
+                                     "label": "Whisper Base English (Pretrained)",
+                                     "queue_blocks": 200, "max_queue_ms": 4000},
     WHISPER_TINY_PROFILE: {"name": "asr-comparison-v1/whisper-tiny.en",
                            "label": "Whisper Tiny English (Fine-tuned)",
                            "queue_blocks": 200, "max_queue_ms": 4000},
+    WHISPER_TINY_PRETRAINED_PROFILE: {"name": "whisper-tiny.en-comparison-source",
+                                     "label": "Whisper Tiny English (Pretrained)",
+                                     "queue_blocks": 200, "max_queue_ms": 4000},
     WAV2VEC2_PROFILE: {"name": "asr-comparison-v1/wav2vec2-base-960h",
                       "label": "Wav2Vec2 English (Fine-tuned)",
                       "queue_blocks": 200, "max_queue_ms": 4000},
+    WAV2VEC2_PRETRAINED_PROFILE: {"name": "wav2vec2-base-960h-comparison-source",
+                                 "label": "Wav2Vec2 English (Pretrained)",
+                                 "queue_blocks": 200, "max_queue_ms": 4000},
+    WHISPER_LIVE_PROFILE: {"name": "whisper-base.en-confirmed-pilot-v2",
+                           "label": "Whisper Fine-tuned (Pilot)",
+                           "queue_blocks": 200, "max_queue_ms": 4000},
+    **MODEL_PROFILES,
 }
 
 DEFAULT_MODEL_PROFILE = "light"

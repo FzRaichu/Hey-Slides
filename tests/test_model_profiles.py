@@ -6,10 +6,17 @@ from app.session import MicrophoneSession
 
 
 class ModelProfileTests(unittest.TestCase):
-    def test_fine_tuned_candidates_use_the_buffered_path_without_vosk_assist(self):
+    def test_comparison_candidates_use_the_buffered_path_without_vosk_assist(self):
         self.assertEqual(config.DEFAULT_LIVE_MODEL_PROFILE, config.WHISPER_FINAL_PROFILE)
-        for profile, loader in ((config.WHISPER_TINY_PROFILE, "LiveWhisper"),
-                                (config.WAV2VEC2_PROFILE, "LiveWav2Vec2")):
+        candidates = (
+            (config.WHISPER_FINAL_PROFILE, "LiveWhisper"),
+            (config.WHISPER_BASE_PRETRAINED_PROFILE, "LiveWhisper"),
+            (config.WHISPER_TINY_PROFILE, "LiveWhisper"),
+            (config.WHISPER_TINY_PRETRAINED_PROFILE, "LiveWhisper"),
+            (config.WAV2VEC2_PROFILE, "LiveWav2Vec2"),
+            (config.WAV2VEC2_PRETRAINED_PROFILE, "LiveWav2Vec2"),
+        )
+        for profile, loader in candidates:
             with self.subTest(profile=profile):
                 session = MicrophoneSession()
                 model_dir = config.PROJECT_ROOT / "models" / config.LIVE_MODEL_PROFILES[profile]["name"]

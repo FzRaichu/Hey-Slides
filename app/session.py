@@ -79,7 +79,7 @@ class MicrophoneSession:
                 self._model = None
                 if model_profile in config.WHISPER_LIVE_PROFILES:
                     self._model = LiveWhisper(model_dir)
-                elif model_profile == config.WAV2VEC2_PROFILE:
+                elif model_profile in config.WAV2VEC2_LIVE_PROFILES:
                     self._model = LiveWav2Vec2(model_dir)
                 else:
                     self._model = load_model(model_dir)

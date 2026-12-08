@@ -78,9 +78,11 @@ kecepatan pada presentasi langsung masih perlu diukur dengan pembicara
 baru dan kondisi tenang serta bising.
 
 Untuk membandingkan lewat mikrofon, buka Start Prototype dan pilih profil
-di Settings. Whisper Fine-tuned (Final) adalah base.en. Kandidat lain
-berlabel Whisper Tiny English (Fine-tuned) dan Wav2Vec2 English
-(Fine-tuned). Gunakan mode Direct dan deck yang sama untuk semua kandidat.
+di Settings. Whisper Base English, Whisper Tiny English, dan Wav2Vec2
+English masing-masing tersedia sebagai Pretrained dan Fine-tuned.
+Profil default adalah Whisper Base English (Fine-tuned). Klik Stop
+sebelum mengganti profil, lalu Start listening. Gunakan mode Direct,
+mikrofon, dan deck yang sama untuk semua kandidat.
 
 ## Menjalankan ulang
 

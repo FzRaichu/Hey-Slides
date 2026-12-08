@@ -53,12 +53,12 @@ class LiveWhisper:
     def __init__(self, path):
         path = Path(path)
         if not (path / "model.safetensors").is_file():
-            raise FileNotFoundError(f"Fine-tuned local checkpoint missing: {path}")
+            raise FileNotFoundError(f"Local Whisper checkpoint missing: {path}")
         try:
             import torch
             from transformers import WhisperForConditionalGeneration, WhisperProcessor
         except ImportError as exc:
-            raise RuntimeError("Whisper Pilot needs PyTorch and Transformers in this Python environment.") from exc
+            raise RuntimeError("Whisper needs PyTorch and Transformers in this Python environment.") from exc
 
         self.torch = torch
         torch.set_num_threads(4)
@@ -83,7 +83,7 @@ class LiveWav2Vec2:
     def __init__(self, path):
         path = Path(path)
         if not (path / "model.safetensors").is_file():
-            raise FileNotFoundError(f"Fine-tuned local checkpoint missing: {path}")
+            raise FileNotFoundError(f"Local Wav2Vec2 checkpoint missing: {path}")
         try:
             import torch
             from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
