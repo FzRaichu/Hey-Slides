@@ -1,0 +1,31 @@
+{
+  "label_basis": "Dataset owner confirmed all intended transcripts; ASR hypotheses retained",
+  "manifest_sha256": "27072abb87eb725df26c6a67e30da9f44f6eefb20fdc2c5e1c64f01c4db60241",
+  "source_manifest_sha256": "bf6a5f3d6cd23bab9bf5333460358788fc64cc0e460f06888dfd3f5c7b09e9c2",
+  "source_count": 108,
+  "clips_per_split": {
+    "train": 174,
+    "validation": 60,
+    "test": 60
+  },
+  "speaker_splits": {
+    "Daryl": "train",
+    "Ferciano": "train",
+    "Kaye": "train",
+    "Dean": "validation",
+    "Garren": "test"
+  },
+  "confirmed_source_counts": {
+    "Daryl/next.wav": 1,
+    "Daryl/previous.wav": 1,
+    "Dean/GoToSlide1(4) .wav": 1,
+    "Ferciano/8.wav": 6,
+    "Kaye/Slide 1.m4a": 6
+  },
+  "checks": [
+    "audio readable as files",
+    "no cross-split audio hash duplicates",
+    "unique clip paths",
+    "speaker and source groups confined to one split"
+  ]
+}

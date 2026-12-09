@@ -336,9 +336,9 @@ def build_settings(ui):
     ui.device_box.pack(side="left", fill="x", expand=True)
     ui.refresh_button = _neutral_button(inputs, text="Refresh", command=ui.refresh_devices, width=90, height=34)
     ui.refresh_button.pack(side="right", padx=(8, 0))
-    caption(setup, "Model pretrained")
+    caption(setup, "Model pengenalan suara")
     ui.model_box = _option_menu(setup, ui.model_profile,
-                                [item["label"] for item in config.MODEL_PROFILES.values()])
+                                [item["label"] for item in config.LIVE_MODEL_PROFILES.values()])
     ui.model_box.pack(fill="x", padx=8)
     caption(setup, "Mode perintah")
     ui.mode_box = _option_menu(setup, ui.command_mode, list(config.COMMAND_MODES.values()),
@@ -346,7 +346,7 @@ def build_settings(ui):
     ui.mode_box.pack(fill="x", padx=8)
     check_style = dict(font=font(13), text_color=t["ink"], fg_color=t["accent"], hover_color=t["accent_hover"],
                        border_color=t["idle"], checkbox_width=20, checkbox_height=20, corner_radius=5)
-    ui.assist_check = ctk.CTkCheckBox(setup, text="Command assist (disarankan untuk demo)",
+    ui.assist_check = ctk.CTkCheckBox(setup, text="Command assist (khusus Vosk)",
                                       variable=ui.command_assist, **check_style)
     ui.assist_check.pack(anchor="w", padx=8, pady=(16, 8))
     ui.record_check = ctk.CTkCheckBox(setup, text="Rekam input untuk evaluasi (WAV lokal)",
@@ -355,7 +355,8 @@ def build_settings(ui):
     ui.play_button = _neutral_button(setup, text="Putar rekaman terakhir", command=ui.play_recording,
                                      state="disabled", width=190, height=34)
     ui.play_button.pack(anchor="w", padx=8, pady=(14, 6))
-    note(setup, "Default demo: Light English + Direct commands + Command assist.\n"
+    default_model = config.LIVE_MODEL_PROFILES[config.DEFAULT_LIVE_MODEL_PROFILE]["label"]
+    note(setup, f"Default demo: {default_model} + Direct commands.\n"
                 "Pengaturan audio dikunci selama sesi. Rekaman mati secara default.", pady=(8, 0))
 
     caption(diagnostics, "Pengukuran pemrosesan")
