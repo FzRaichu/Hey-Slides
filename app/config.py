@@ -7,6 +7,7 @@ cukup ubah di file ini saja.
 """
 
 from pathlib import Path
+import os
 import sys
 
 # ---------------------------------------------------------------------------
@@ -118,6 +119,7 @@ LIVE_MODEL_PROFILES = {
 
 DEFAULT_MODEL_PROFILE = "light"
 DEFAULT_LIVE_MODEL_PROFILE = WHISPER_FINAL_PROFILE
+RELEASE_MODEL_PROFILES = (WHISPER_FINAL_PROFILE, WHISPER_TINY_PROFILE, WAV2VEC2_PROFILE)
 
 
 def model_path(profile=DEFAULT_MODEL_PROFILE):
@@ -129,5 +131,6 @@ def model_path(profile=DEFAULT_MODEL_PROFILE):
 MODEL_NAME = MODEL_PROFILES[DEFAULT_MODEL_PROFILE]["name"]
 MODEL_DIR = PROJECT_ROOT / "models" / MODEL_NAME
 MODEL_URL = f"https://alphacephei.com/vosk/models/{MODEL_NAME}.zip"
-LOG_DIR = PROJECT_ROOT / "logs"
+USER_DATA_DIR = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local")) / "HeySlides"
+LOG_DIR = USER_DATA_DIR / "logs" if getattr(sys, "frozen", False) else PROJECT_ROOT / "logs"
 AUDIO_BLOCK_SAMPLES = 400  # 25 ms pada 16 kHz
