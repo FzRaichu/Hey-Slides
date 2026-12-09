@@ -1,0 +1,30 @@
+Hey Slides - model and third-party notices
+
+Whisper base.en and tiny.en
+Upstream authors: OpenAI
+Model sources: https://huggingface.co/openai/whisper-base.en
+               https://huggingface.co/openai/whisper-tiny.en
+The Hugging Face model distributions identify Apache License 2.0.
+See Apache-2.0.txt.
+
+Wav2Vec2 base-960h
+Upstream authors: Meta (Facebook AI Research)
+Model source: https://huggingface.co/facebook/wav2vec2-base-960h
+Model distribution: Apache License 2.0. See Apache-2.0.txt.
+
+The Hey Slides project modified these checkpoints through partial
+fine-tuning on English slide-navigation recordings. The included weights
+are the resulting local checkpoints.
+
+Silero VAD
+Copyright (c) Silero Team. See Silero-VAD-MIT.txt.
+Source: https://github.com/snakers4/silero-vad
+The shipped ONNX model is the version distributed in faster-whisper 1.2.1.
+
+Other components
+Licenses from the build-time Python distributions and CPython/Tk are
+included in this folder. PyAV and the FFmpeg components distributed
+with its wheel provide audio decoding used by the faster-whisper
+dependency. Upstream source and build instructions:
+https://github.com/PyAV-Org/PyAV
+https://ffmpeg.org/download.html

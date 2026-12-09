@@ -1,0 +1,10 @@
+# Windows x64 release runtime. Install the CPU wheel first:
+# python -m pip install torch==2.7.1+cpu --index-url https://download.pytorch.org/whl/cpu
+numpy==2.2.6
+sounddevice==0.5.3
+customtkinter==5.2.2
+pywin32==311; sys_platform == "win32"
+faster-whisper==1.2.1
+onnxruntime==1.31.0
+transformers==4.51.3
+safetensors==0.8.0
