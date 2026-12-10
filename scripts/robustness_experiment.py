@@ -299,7 +299,8 @@ def evaluate(set_dir, models_dir, labels, threads):
     conditions = list(dict.fromkeys(row["condition"] for row in records))
     results = {}
     for label in labels:
-        folder = models_dir / DEFAULT_MODELS.get(label, label)
+        label, _, folder = label.partition("=")  # "name=folder/under/models" is also accepted
+        folder = models_dir / (folder or DEFAULT_MODELS.get(label, label))
         if not (folder / "model.safetensors").is_file():
             print(f"skip {label}: no checkpoint at {folder}")
             continue
