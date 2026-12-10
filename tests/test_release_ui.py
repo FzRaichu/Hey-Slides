@@ -103,6 +103,24 @@ class ReleaseUITests(unittest.TestCase):
         self.ui.stop()
         self.assertEqual(self.ui.heard.get(), ReleaseApp.IDLE_HEARD)
 
+    def test_latency_is_shown_and_logged_end_to_end(self):
+        from time import perf_counter
+
+        self.ui.connect()
+        self.ui.start()
+        sid = self.session.session_id
+        self.session.events.put({"kind": "final", "text": "next slide", "allow_action": True,
+                                 "session_id": sid, "utterance_id": sid + ":1", "decode_ms": 170,
+                                 "latency_ms": 620, "speech_end_at": perf_counter() - 0.62})
+        self.ui.poll()
+        self.assertIn("620 ms", self.ui.diagnostics.get())
+        entries = [line for line in self.ui.log_path.read_text(encoding="utf-8").splitlines()
+                   if "slide_action" in line]
+        import json
+        action = json.loads(entries[-1])
+        self.assertEqual(action["latency_ms"], 620)
+        self.assertGreaterEqual(action["end_to_end_ms"], 620)
+
     def test_no_slideshow_and_missing_microphone_show_guidance(self):
         self.application.SlideShowWindows.items = []
         self.ui.connect()

@@ -4,6 +4,7 @@ import json
 import math
 from pathlib import PureWindowsPath
 from queue import Empty
+from time import perf_counter
 import tkinter as tk
 
 import customtkinter as ctk
@@ -276,8 +277,11 @@ class ReleaseApp:
 
     def handle_final(self, event):
         text = event["text"]
+        began = perf_counter()
         decision = self.parser.accept(text, event["utterance_id"])
-        self.diagnostics.set(f"Heard: {text}\nProcessing: {event['decode_ms']:.0f} ms")
+        latency = event.get("latency_ms")
+        self.diagnostics.set(f"Heard: {text}\nProcessing: {event['decode_ms']:.0f} ms"
+                             + (f"\nEnd of speech → text: {latency:.0f} ms" if latency is not None else ""))
         if not decision.action:
             return
         try:
@@ -294,8 +298,13 @@ class ReleaseApp:
                 self.stop()
                 return
             self.result.set(f"{text} → Slide {slide}" + ("" if changed else " (already there)"))
+            done = perf_counter()
+            speech_end = event.get("speech_end_at")
             self.log("slide_action", command=text, slide=slide, moved=changed, target=self.mode,
-                     processing_ms=event["decode_ms"])
+                     processing_ms=event["decode_ms"], latency_ms=latency,
+                     action_ms=(done - began) * 1000,
+                     # End of speech -> slide moved, including UI polling and the slide command.
+                     end_to_end_ms=None if speech_end is None else (done - speech_end) * 1000)
         except (ValueError, PowerPointCommandError) as exc:
             self.result.set(str(exc))
         except PowerPointError as exc:

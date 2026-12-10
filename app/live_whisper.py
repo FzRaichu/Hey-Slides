@@ -13,10 +13,14 @@ from app.whisper_recognition import speech_spans
 class SpeechBuffer:
     """Collect a bounded utterance, keeping the audio just before speech starts."""
 
-    def __init__(self):
+    def __init__(self, endpoint_ms=None):
         self.frame_samples = config.AUDIO_BLOCK_SAMPLES
+        self.frame_ms = self.frame_samples * 1000 / config.SAMPLE_RATE
         self.pre_roll = deque(maxlen=6)
-        self.trailing_frames = 18  # 450 ms
+        # Silence that closes an utterance (default 450 ms = 18 blocks of 25 ms).
+        endpoint_ms = config.BUFFERED_ENDPOINT_MS if endpoint_ms is None else endpoint_ms
+        self.trailing_frames = max(1, round(endpoint_ms / self.frame_ms))
+        self.endpoint_ms = self.trailing_frames * self.frame_ms
         self.max_frames = 8 * config.SAMPLE_RATE // self.frame_samples
         self.frames = []
         self.quiet_frames = 0
@@ -121,9 +125,9 @@ class UtteranceRecognizer:
     event at the end of the utterance may move a slide.
     """
 
-    def __init__(self, model, partials=True):
+    def __init__(self, model, partials=True, endpoint_ms=None):
         self.model = model
-        self.buffer = SpeechBuffer()
+        self.buffer = SpeechBuffer(endpoint_ms)
         self.partials = partials
         self._reset_partial()
 
@@ -141,7 +145,9 @@ class UtteranceRecognizer:
         text = self.model.transcribe(utterance)
         return {"kind": "final", "text": text, "words": [], "changed": bool(text),
                 "decode_ms": (perf_counter() - began) * 1000,
-                "audio_ms": len(utterance) * 1000 / config.SAMPLE_RATE}
+                "audio_ms": len(utterance) * 1000 / config.SAMPLE_RATE,
+                # Silence already waited before this decode started (part of end-to-end latency).
+                "endpoint_ms": self.buffer.endpoint_ms}
 
     def _partial(self):
         buffer = self.buffer

@@ -134,3 +134,6 @@ MODEL_URL = f"https://alphacephei.com/vosk/models/{MODEL_NAME}.zip"
 USER_DATA_DIR = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local")) / "HeySlides"
 LOG_DIR = USER_DATA_DIR / "logs" if getattr(sys, "frozen", False) else PROJECT_ROOT / "logs"
 AUDIO_BLOCK_SAMPLES = 400  # 25 ms pada 16 kHz
+# Jeda hening (ms) yang menutup satu ucapan pada jalur Whisper/Wav2Vec2.
+# Ukur dulu dengan scripts/whisper_latency.py sebelum mengubahnya.
+BUFFERED_ENDPOINT_MS = 450

@@ -135,6 +135,12 @@ class MicrophoneSession:
                         if event["kind"] == "final":
                             utterance += 1
                         kind = event.pop("kind")
+                        if "endpoint_ms" in event:
+                            # End of speech -> text ready: the silence already waited, plus the
+                            # time since the block that closed the utterance was captured.
+                            now = time.perf_counter()
+                            event["latency_ms"] = event["endpoint_ms"] + (now - received_at) * 1000
+                            event["speech_end_at"] = now - event["latency_ms"] / 1000
                         self._emit(kind, **event, utterance_id=f"{self.session_id}:{utterance}",
                                    queue_ms=age_ms,
                                    # Partial text is shown, never acted on.
