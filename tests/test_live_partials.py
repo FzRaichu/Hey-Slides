@@ -15,7 +15,7 @@ class FakeModel:
     def __init__(self):
         self.calls = []
 
-    def transcribe(self, samples):
+    def transcribe(self, samples, check_speech=True):
         self.calls.append(len(samples))
         count = max(1, len(samples) * 10 // config.SAMPLE_RATE)
         return " ".join(self.words[:count])
@@ -72,6 +72,20 @@ class LivePartialTests(unittest.TestCase):
             live_whisper.perf_counter = original
         heard = [e["audio_ms"] for e in events if e["kind"] == "partial"]
         self.assertTrue(all(b - a >= 900 for a, b in zip(heard, heard[1:])), heard)
+
+    def test_partials_skip_the_speech_check_but_finals_keep_it(self):
+        class Recorder(FakeModel):
+            def transcribe(self, samples, check_speech=True):
+                self.calls.append(check_speech)
+                return "" if check_speech else "go to"
+
+        model = Recorder()
+        events = run(UtteranceRecognizer(model), [True] * 30 + [False] * 20)
+        self.assertIn(False, model.calls[:-1])
+        self.assertIs(model.calls[-1], True)  # the final decode is still speech-checked
+        final = events[-1]
+        self.assertEqual((final["kind"], final["text"]), ("final", ""))
+        self.assertTrue(final["changed"], "an empty final must still clear the shown partial")
 
     def test_state_resets_for_next_utterance(self):
         model = FakeModel()

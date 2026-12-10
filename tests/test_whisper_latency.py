@@ -27,7 +27,7 @@ class SlowModel:
     def __init__(self, clock, cost):
         self.clock, self.cost = clock, cost
 
-    def transcribe(self, samples):
+    def transcribe(self, samples, check_speech=True):
         self.clock.now += self.cost
         return "go to slide four"
 

@@ -334,6 +334,9 @@ class ReleaseApp:
                     self.heard.set(event["text"])
                     if event.get("allow_action"):
                         self.handle_final(event)
+                elif kind == "final":
+                    # Speech check rejected the utterance: drop the stale partial text.
+                    self.heard.set("…")
                 elif kind == "error":
                     self.stop()
                     self.listening.set("Microphone off")

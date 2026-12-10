@@ -65,16 +65,18 @@ class LiveWhisper:
             raise RuntimeError("Whisper needs PyTorch and Transformers in this Python environment.") from exc
 
         self.torch = torch
-        torch.set_num_threads(4)
+        torch.set_num_threads(config.inference_threads())
         self.processor = WhisperProcessor.from_pretrained(path, local_files_only=True)
         self.model = WhisperForConditionalGeneration.from_pretrained(
             path, local_files_only=True, use_safetensors=True
         )
         self.model.eval()
 
-    def transcribe(self, samples):
-        # A loud sound can open the buffer. Confirm speech before decoding.
-        if not speech_spans(samples):
+    def transcribe(self, samples, check_speech=True):
+        # A loud sound can open the buffer. Confirm speech before decoding a final.
+        # Partials skip this: the VAD rejects the first few hundred ms of an utterance,
+        # and partial text is display-only.
+        if check_speech and not speech_spans(samples):
             return ""
         audio = self.processor.feature_extractor(samples, sampling_rate=config.SAMPLE_RATE,
                                                  return_tensors="pt", return_attention_mask=True)
@@ -95,14 +97,14 @@ class LiveWav2Vec2:
             raise RuntimeError("Wav2Vec2 needs PyTorch and Transformers in this Python environment.") from exc
 
         self.torch = torch
-        torch.set_num_threads(4)
+        torch.set_num_threads(config.inference_threads())
         self.processor = Wav2Vec2Processor.from_pretrained(path, local_files_only=True)
         self.model = Wav2Vec2ForCTC.from_pretrained(
             path, local_files_only=True, use_safetensors=True
         ).eval()
 
-    def transcribe(self, samples):
-        if not speech_spans(samples):
+    def transcribe(self, samples, check_speech=True):
+        if check_speech and not speech_spans(samples):
             return ""
         audio = self.processor.feature_extractor(
             samples, sampling_rate=config.SAMPLE_RATE, return_tensors="pt"
@@ -141,9 +143,11 @@ class UtteranceRecognizer:
         utterance = self.buffer.feed(pcm)
         if utterance is None:
             return self._partial()
+        shown = self.partial_text
         self._reset_partial()
         text = self.model.transcribe(utterance)
-        return {"kind": "final", "text": text, "words": [], "changed": bool(text),
+        # Emit an empty final too when partial text was shown, so the UI can clear it.
+        return {"kind": "final", "text": text, "words": [], "changed": bool(text or shown),
                 "decode_ms": (perf_counter() - began) * 1000,
                 "audio_ms": len(utterance) * 1000 / config.SAMPLE_RATE,
                 # Silence already waited before this decode started (part of end-to-end latency).
@@ -162,7 +166,7 @@ class UtteranceRecognizer:
         if heard_ms < PARTIAL_MIN_MS or heard_ms - self.partial_at < self.partial_interval_ms:
             return None
         began = perf_counter()
-        text = self.model.transcribe(np.concatenate(buffer.frames))
+        text = self.model.transcribe(np.concatenate(buffer.frames), check_speech=False)
         decode_ms = (perf_counter() - began) * 1000
         self.partial_at = heard_ms
         # A slow model must not fall behind the microphone: space out its partials.

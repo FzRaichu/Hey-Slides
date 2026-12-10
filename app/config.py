@@ -137,3 +137,13 @@ AUDIO_BLOCK_SAMPLES = 400  # 25 ms pada 16 kHz
 # Jeda hening (ms) yang menutup satu ucapan pada jalur Whisper/Wav2Vec2.
 # Ukur dulu dengan scripts/whisper_latency.py sebelum mengubahnya.
 BUFFERED_ENDPOINT_MS = 450
+# CPU threads for Whisper/Wav2Vec2 inference. None = half the logical CPUs (4..8), which
+# leaves room for audio capture, the UI and PowerPoint. Measured on a Ryzen 7 8845HS
+# (plugged in): tiny.en decode 233 ms at 4 threads, 187 ms at 8.
+INFERENCE_THREADS = None
+
+
+def inference_threads():
+    if INFERENCE_THREADS:
+        return INFERENCE_THREADS
+    return max(4, min(8, (os.cpu_count() or 8) // 2))
