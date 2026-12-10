@@ -16,6 +16,8 @@ from app.session import MicrophoneSession
 
 
 class ReleaseApp:
+    IDLE_HEARD = "Live transcript appears here while you speak."
+
     def __init__(self, root, powerpoint=None, session=None):
         self.root = root
         self.powerpoint = powerpoint if powerpoint is not None else PowerPointAdapter()
@@ -34,14 +36,15 @@ class ReleaseApp:
         self.connection = tk.StringVar(value="PowerPoint disconnected\nOpen your presentation and press F5 to start Slide Show.")
         self.listening = tk.StringVar(value="Microphone off")
         self.result = tk.StringVar(value="No command yet")
+        self.heard = tk.StringVar(value=self.IDLE_HEARD)
         self.demo = tk.StringVar(value="Slide 1 of 10")
         self.level = tk.StringVar(value="Input level: —")
         self.diagnostics = tk.StringVar(value="Waiting for speech")
         self.log_path = None
 
         root.title("Hey Slides")
-        root.geometry("610x535")
-        root.minsize(535, 490)
+        root.geometry("610x595")
+        root.minsize(535, 550)
         root.configure(fg_color=T["bg"])
         self.build()
         root.protocol("WM_DELETE_WINDOW", self.close)
@@ -103,8 +106,13 @@ class ReleaseApp:
         self.listen_button.pack(side="left")
         self.label(controls, variable=self.listening, color=T["muted"]).pack(side="left", padx=12)
 
+        live_panel = ctk.CTkFrame(shell, fg_color=T["soft"], corner_radius=12)
+        live_panel.pack(fill="x", pady=(9, 0))
+        self.label(live_panel, "Hearing", size=12, bold=True, color=T["accent"]).pack(anchor="w", padx=12, pady=(4, 0))
+        self.label(live_panel, variable=self.heard, color=T["muted"]).pack(anchor="w", padx=12, pady=(0, 4))
+
         result_panel = ctk.CTkFrame(shell, fg_color=T["soft"], corner_radius=12)
-        result_panel.pack(fill="x", pady=(9, 7))
+        result_panel.pack(fill="x", pady=(7, 7))
         self.label(result_panel, "Last command", size=12, bold=True, color=T["accent"]).pack(anchor="w", padx=12, pady=(4, 0))
         self.label(result_panel, variable=self.result).pack(anchor="w", padx=12, pady=(0, 4))
 
@@ -242,6 +250,7 @@ class ReleaseApp:
         self.parser.reset()
         self.session.stop()
         self.listening.set("Microphone off")
+        self.heard.set(self.IDLE_HEARD)
         self.meter.set(0)
         self.update_controls()
 
@@ -310,8 +319,12 @@ class ReleaseApp:
                     dbfs = 20 * math.log10(max(event["rms"], 1e-6))
                     self.meter.set(max(0, min((dbfs + 60) / 60, 1)))
                     self.level.set(f"Input level: {dbfs:.0f} dBFS")
-                elif kind == "final" and event.get("allow_action") and event["text"]:
-                    self.handle_final(event)
+                elif kind == "partial" and event["text"]:
+                    self.heard.set(f"{event['text']} …")
+                elif kind == "final" and event["text"]:
+                    self.heard.set(event["text"])
+                    if event.get("allow_action"):
+                        self.handle_final(event)
                 elif kind == "error":
                     self.stop()
                     self.listening.set("Microphone off")

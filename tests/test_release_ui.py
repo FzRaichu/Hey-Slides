@@ -88,6 +88,21 @@ class ReleaseUITests(unittest.TestCase):
         self.command("next slide")
         self.assertEqual(self.window.View.index, 1)
 
+    def test_partial_text_is_shown_live_but_never_moves_a_slide(self):
+        self.ui.connect()
+        self.ui.start()
+        sid = self.session.session_id
+        self.session.events.put({"kind": "partial", "text": "go to slide", "allow_action": False,
+                                 "session_id": sid, "utterance_id": sid + ":0", "decode_ms": 150})
+        self.ui.poll()
+        self.assertEqual(self.ui.heard.get(), "go to slide …")
+        self.assertEqual(self.window.View.index, 1)
+        self.command("go to slide four")
+        self.assertEqual(self.ui.heard.get(), "go to slide four")
+        self.assertEqual(self.window.View.index, 4)
+        self.ui.stop()
+        self.assertEqual(self.ui.heard.get(), ReleaseApp.IDLE_HEARD)
+
     def test_no_slideshow_and_missing_microphone_show_guidance(self):
         self.application.SlideShowWindows.items = []
         self.ui.connect()

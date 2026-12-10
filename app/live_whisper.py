@@ -108,16 +108,61 @@ class LiveWav2Vec2:
         return self.processor.batch_decode(tokens)[0].strip()
 
 
+PARTIAL_MIN_MS = 300        # do not guess from less audio than this
+PARTIAL_INTERVAL_MS = 400   # re-decode the growing utterance at most this often
+
+
 class UtteranceRecognizer:
-    def __init__(self, model):
+    """Pause-based recognizer that also shows partial text while the user speaks.
+
+    While speech is ongoing, the audio collected so far is re-transcribed every
+    PARTIAL_INTERVAL_MS of new audio (slower models get a longer interval) and
+    emitted as a "partial" event. Partials are display-only; only the "final"
+    event at the end of the utterance may move a slide.
+    """
+
+    def __init__(self, model, partials=True):
         self.model = model
         self.buffer = SpeechBuffer()
+        self.partials = partials
+        self._reset_partial()
+
+    def _reset_partial(self):
+        self.partial_at = 0
+        self.partial_text = ""
+        self.partial_interval_ms = PARTIAL_INTERVAL_MS
 
     def feed(self, pcm):
         began = perf_counter()
         utterance = self.buffer.feed(pcm)
         if utterance is None:
-            return None
+            return self._partial()
+        self._reset_partial()
         text = self.model.transcribe(utterance)
         return {"kind": "final", "text": text, "words": [], "changed": bool(text),
-                "decode_ms": (perf_counter() - began) * 1000}
+                "decode_ms": (perf_counter() - began) * 1000,
+                "audio_ms": len(utterance) * 1000 / config.SAMPLE_RATE}
+
+    def _partial(self):
+        buffer = self.buffer
+        if not buffer.frames or buffer.discarding:
+            if self.partial_at:
+                self._reset_partial()
+            return None
+        # Once the speaker goes quiet, keep the CPU free for the final decode.
+        if not self.partials or buffer.quiet_frames:
+            return None
+        heard_ms = len(buffer.frames) * buffer.frame_samples * 1000 / config.SAMPLE_RATE
+        if heard_ms < PARTIAL_MIN_MS or heard_ms - self.partial_at < self.partial_interval_ms:
+            return None
+        began = perf_counter()
+        text = self.model.transcribe(np.concatenate(buffer.frames))
+        decode_ms = (perf_counter() - began) * 1000
+        self.partial_at = heard_ms
+        # A slow model must not fall behind the microphone: space out its partials.
+        self.partial_interval_ms = max(PARTIAL_INTERVAL_MS, 1.5 * decode_ms)
+        changed = bool(text) and text != self.partial_text
+        if text:
+            self.partial_text = text
+        return {"kind": "partial", "text": text, "words": [], "changed": changed,
+                "decode_ms": decode_ms, "audio_ms": heard_ms}

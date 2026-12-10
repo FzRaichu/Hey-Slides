@@ -136,7 +136,9 @@ class MicrophoneSession:
                             utterance += 1
                         kind = event.pop("kind")
                         self._emit(kind, **event, utterance_id=f"{self.session_id}:{utterance}",
-                                   queue_ms=age_ms, allow_action=not command_assist,
+                                   queue_ms=age_ms,
+                                   # Partial text is shown, never acted on.
+                                   allow_action=kind == "final" and not command_assist,
                                    transcript_only=command_assist)
                     if command_event and command_event["kind"] == "final" and command_event["text"]:
                         command_utterance += 1

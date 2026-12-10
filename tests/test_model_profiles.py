@@ -32,6 +32,44 @@ class ModelProfileTests(unittest.TestCase):
                 recognizer.assert_called_once_with(load.return_value)
                 assist.assert_not_called()
 
+    def test_buffered_partial_is_emitted_but_not_actionable(self):
+        session = MicrophoneSession()
+        recognizer = MagicMock()
+        recognizer.feed.return_value = {"kind": "partial", "changed": True, "text": "next",
+                                       "words": [], "decode_ms": 120.0}
+        stream = MagicMock()
+
+        def make_stream(**kwargs):
+            def enter():
+                for _ in range(2):
+                    kwargs["callback"](b"\0\0" * 400, 400, None, False)
+                return stream
+            stream.__enter__.side_effect = enter
+            return stream
+
+        profile = config.WHISPER_TINY_PROFILE
+        partial = recognizer.feed.return_value
+        replies = iter([partial, None])
+
+        def feed(pcm):
+            reply = next(replies)
+            if reply is None:
+                session.stop()  # second block ends the session
+            return reply
+
+        recognizer.feed.side_effect = feed
+        with patch("app.session.LiveWhisper"), \
+             patch("app.session.UtteranceRecognizer", return_value=recognizer), \
+             patch("sounddevice.check_input_settings"), \
+             patch("sounddevice.RawInputStream", side_effect=make_stream):
+            session._run(None, profile, config.PROJECT_ROOT / "models" / "x", command_mode="direct")
+        events = []
+        while not session.events.empty():
+            events.append(session.events.get_nowait())
+        partials = [event for event in events if event["kind"] == "partial"]
+        self.assertEqual(len(partials), 1, events)
+        self.assertFalse(partials[0]["allow_action"])
+
     def test_slow_decode_never_emits_an_actionable_final(self):
         session = MicrophoneSession()
         recognizer = MagicMock()
