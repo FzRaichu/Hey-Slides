@@ -51,9 +51,9 @@ class ReleaseUITests(unittest.TestCase):
         self.ui.poll()
 
     def test_three_fine_tuned_models_and_explicit_start(self):
-        self.assertEqual(len(self.ui.model_menu.cget("values")), 3)
+        self.assertEqual(len(self.ui.model_menu.cget("values")), len(config.RELEASE_MODEL_PROFILES))
         self.assertTrue(all("Fine-tuned" in label for label in self.ui.profiles))
-        self.assertEqual(self.ui.profiles[self.ui.selected_model.get()], config.WHISPER_FINAL_PROFILE)
+        self.assertEqual(self.ui.profiles[self.ui.selected_model.get()], config.installed_release_profile())
         self.ui.connect()
         self.assertIn("Connected", self.ui.connection.get())
         self.assertIsNone(self.session.last_start)

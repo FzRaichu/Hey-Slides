@@ -31,7 +31,8 @@ class ReleaseApp:
         self.closing = False
         self.profiles = {config.LIVE_MODEL_PROFILES[key]["label"]: key for key in config.RELEASE_MODEL_PROFILES}
         self.devices = {"Default microphone": None}
-        self.selected_model = tk.StringVar(value=config.LIVE_MODEL_PROFILES[config.DEFAULT_LIVE_MODEL_PROFILE]["label"])
+        # Start on the default model, or on the first release model that is actually installed.
+        self.selected_model = tk.StringVar(value=config.LIVE_MODEL_PROFILES[config.installed_release_profile()]["label"])
         self.selected_device = tk.StringVar(value="Default microphone")
         self.record = tk.BooleanVar(value=False)
         self.connection = tk.StringVar(value="PowerPoint disconnected\nOpen your presentation and press F5 to start Slide Show.")

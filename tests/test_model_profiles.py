@@ -93,6 +93,22 @@ class ModelProfileTests(unittest.TestCase):
         self.assertTrue(any(event["kind"] == "error" and "stale-audio" in event["text"] for event in events))
         self.assertFalse(any(event["kind"] == "final" for event in events))
 
+    def test_release_default_falls_back_to_an_installed_model(self):
+        import tempfile
+        from pathlib import Path
+
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with patch.object(config, "PROJECT_ROOT", root):
+            self.assertEqual(config.installed_release_profile(), config.DEFAULT_LIVE_MODEL_PROFILE)
+            augmented = config.live_model_dir(config.WHISPER_TINY_AUG_PROFILE)
+            augmented.mkdir(parents=True)
+            (augmented / "model.safetensors").write_bytes(b"x")
+            self.assertEqual(config.installed_release_profile(), config.WHISPER_TINY_AUG_PROFILE)
+            default = config.live_model_dir(config.DEFAULT_LIVE_MODEL_PROFILE)
+            default.mkdir(parents=True)
+            (default / "model.safetensors").write_bytes(b"x")
+            self.assertEqual(config.installed_release_profile(), config.DEFAULT_LIVE_MODEL_PROFILE)
+
     def test_profile_paths_are_fixed_project_models(self):
         self.assertEqual(config.model_path("light").name, "vosk-model-small-en-us-0.15")
         self.assertEqual(config.model_path("balanced").name, "vosk-model-en-us-0.22-lgraph")
