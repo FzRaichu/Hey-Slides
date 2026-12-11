@@ -174,6 +174,61 @@ def make(manifest, out, noise_wav=None, noncommand_dir=None):
     return records
 
 
+def make_nonspeech(manifest, room_wav, out, per_condition=20):
+    """Noise-only clips (no speaker at all): every slide action on them is a false action.
+
+    Room windows come from a held-out recording (not the one used for training M3);
+    babble uses VALIDATION-split clips, so no training audio appears here.
+    """
+    from scripts.finetune_augmented import at_level, quiet_enough
+
+    if out.exists():
+        raise FileExistsError(f"{out} already exists; choose a new folder so results stay reproducible")
+    rng = random.Random(SEED)
+    noise_rng = np.random.default_rng(SEED)
+    rows = load_manifest(manifest)
+    pool = [read_wav(manifest.parent / row["file"]) for row in rows if row["split"] == "validation"]
+    room = read_wav(room_wav)
+    records = []
+
+    def length():
+        return int(rng.uniform(0.6, 2.5) * SAMPLE_RATE)
+
+    def add(condition, index, samples, level):
+        relative = Path("audio") / condition / f"{condition}_{index:02d}.wav"
+        write_wav(out / relative, samples)
+        records.append({"file": relative.as_posix(), "condition": condition, "group": "no speech",
+                        "level": level, "source_file": str(room_wav) if condition.startswith("room") else "",
+                        "speaker": "", "transcript": "", "kind": "noncommand"})
+
+    for gain, condition in ((1.0, "room-only-x1"), (3.0, "room-only-x3")):
+        index = 0
+        while index < per_condition:
+            size = length()
+            start = rng.randrange(0, len(room) - size)
+            window = room[start:start + size]
+            if quiet_enough(window):
+                add(condition, index, np.clip(window * gain, -0.98, 0.98).astype(np.float32), gain)
+                index += 1
+    for index in range(per_condition):
+        level = rng.uniform(-50, -30)
+        add("white-only", index, at_level(noise_rng.standard_normal(length()).astype(np.float32), level),
+            round(level, 1))
+    for index in range(per_condition):
+        level = rng.uniform(-45, -30)
+        add("babble-only", index, at_level(babble(pool, length(), rng), level), round(level, 1))
+    with (out / "conditions.csv").open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(records[0]))
+        writer.writeheader()
+        writer.writerows(records)
+    (out / "make.json").write_text(json.dumps({
+        "manifest": str(manifest), "room_wav": str(room_wav), "seed": SEED, "files": len(records),
+        "note": "Noise-only clips; a model should output no command for any of them.",
+    }, indent=2), encoding="utf-8")
+    print(f"Wrote {len(records)} noise-only files to {out}")
+    return records
+
+
 # --------------------------------------------------------------------------- stage 2: evaluate
 NUMBERS = {str(n): word for n, word in enumerate(
     ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"))}
@@ -335,6 +390,10 @@ def main():
     build.add_argument("--out", type=Path, default=Path("dataset/robustness-v1"))
     build.add_argument("--noise-wav", type=Path, help="optional real background recording (16 kHz mono WAV)")
     build.add_argument("--noncommand-dir", type=Path, help="optional folder of non-command WAV + TXT pairs")
+    quiet = stages.add_parser("make-nonspeech", help="build noise-only clips (false-action check)")
+    quiet.add_argument("--manifest", type=Path, default=Path("dataset/prepared-v2/metadata-final.csv"))
+    quiet.add_argument("--room-wav", type=Path, default=Path("dataset/room-noise/room-eval.wav"))
+    quiet.add_argument("--out", type=Path, default=Path("dataset/nonspeech-v1"))
     run = stages.add_parser("evaluate", help="score every condition with local checkpoints")
     run.add_argument("--set", type=Path, default=Path("dataset/robustness-v1"))
     run.add_argument("--models-dir", type=Path, default=Path("models"))
@@ -344,6 +403,8 @@ def main():
     args = parser.parse_args()
     if args.stage == "make":
         make(args.manifest, args.out, args.noise_wav, args.noncommand_dir)
+    elif args.stage == "make-nonspeech":
+        make_nonspeech(args.manifest, args.room_wav, args.out)
     else:
         evaluate(args.set, args.models_dir, args.models or list(DEFAULT_MODELS), args.threads)
 

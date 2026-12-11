@@ -48,7 +48,7 @@ class MakeAndScoreTests(unittest.TestCase):
                                            ("train", "go to slide two"), ("test", "go to slide four")]):
             name = f"audio/c{i}.wav"
             rx.write_wav(self.root / name, tone(1.0, 300 + 100 * i))
-            rows.append({"file": name, "speaker": "S" + split, "split": split, "transcript": text,
+            rows.append({"file": name, "speaker": "S" + split, "split": split, "transcript": text, "notes": "",
                          "review_status": "confirmed"})
         self.manifest = self.root / "metadata-final.csv"
         with self.manifest.open("w", newline="", encoding="utf-8") as stream:
@@ -69,6 +69,49 @@ class MakeAndScoreTests(unittest.TestCase):
         self.assertTrue(all((out / r["file"]).is_file() for r in records))
         with self.assertRaises(FileExistsError):
             rx.make(self.manifest, out)
+
+    def add_validation_clips(self):
+        with self.manifest.open(encoding="utf-8", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        for i in range(3):
+            name = f"audio/v{i}.wav"
+            rx.write_wav(self.root / name, tone(1.0, 700 + 50 * i))
+            rows.append({"file": name, "speaker": "Sval", "split": "validation", "transcript": "next slide", "notes": "",
+                         "review_status": "confirmed"})
+        with self.manifest.open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+
+    def test_make_nonspeech_builds_noise_only_false_action_set(self):
+        self.add_validation_clips()
+        room = self.root / "room.wav"
+        rx.write_wav(room, 0.003 * np.random.default_rng(0).standard_normal(20 * rx.SAMPLE_RATE).astype(np.float32))
+        out = self.root / "quiet"
+        records = rx.make_nonspeech(self.manifest, room, out, per_condition=3)
+        self.assertEqual(len(records), 12)
+        self.assertEqual({r["condition"] for r in records},
+                         {"room-only-x1", "room-only-x3", "white-only", "babble-only"})
+        self.assertTrue(all(r["kind"] == "noncommand" and r["transcript"] == "" for r in records))
+        self.assertTrue(all((out / r["file"]).is_file() for r in records))
+        with self.assertRaises(FileExistsError):
+            rx.make_nonspeech(self.manifest, room, out)
+
+    def test_m3_manifest_adds_empty_transcript_clips_and_keeps_m2_copies(self):
+        from scripts import finetune_augmented as fa
+
+        room = self.root / "room.wav"
+        rx.write_wav(room, 0.003 * np.random.default_rng(0).standard_normal(20 * rx.SAMPLE_RATE).astype(np.float32))
+        plain = fa.build_augmented_manifest(self.manifest)
+        m2_bytes = {p.name: p.read_bytes() for p in (self.root / "audio-aug").glob("*.wav")}
+        with_noise = fa.build_augmented_manifest(self.manifest, nonspeech_wav=room, nonspeech_per_kind=2)
+        self.assertNotEqual(plain, with_noise)
+        self.assertEqual(m2_bytes, {p.name: p.read_bytes() for p in (self.root / "audio-aug").glob("*.wav")})
+        with with_noise.open(encoding="utf-8", newline="") as stream:
+            rows = [r for r in csv.DictReader(stream) if r["review_status"] == "nonspeech"]
+        self.assertEqual(len(rows), 6)
+        self.assertTrue(all(r["transcript"] == "" and r["split"] == "train" for r in rows))
+        self.assertEqual({r["notes"] for r in rows}, {"nonspeech: room", "nonspeech: white", "nonspeech: babble"})
 
     def test_scoring_counts_commands_errors_and_false_triggers(self):
         out = self.root / "set"
