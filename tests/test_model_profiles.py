@@ -7,7 +7,8 @@ from app.session import MicrophoneSession
 
 class ModelProfileTests(unittest.TestCase):
     def test_comparison_candidates_use_the_buffered_path_without_vosk_assist(self):
-        self.assertEqual(config.DEFAULT_LIVE_MODEL_PROFILE, config.WHISPER_FINAL_PROFILE)
+        self.assertEqual(config.DEFAULT_LIVE_MODEL_PROFILE, config.WHISPER_TINY_PROFILE)
+        self.assertNotIn(config.WHISPER_TINY_AUG_PROFILE, config.RELEASE_MODEL_PROFILES)
         candidates = (
             (config.WHISPER_FINAL_PROFILE, "LiveWhisper"),
             (config.WHISPER_BASE_PRETRAINED_PROFILE, "LiveWhisper"),
@@ -100,10 +101,10 @@ class ModelProfileTests(unittest.TestCase):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         with patch.object(config, "PROJECT_ROOT", root):
             self.assertEqual(config.installed_release_profile(), config.DEFAULT_LIVE_MODEL_PROFILE)
-            augmented = config.live_model_dir(config.WHISPER_TINY_AUG_PROFILE)
-            augmented.mkdir(parents=True)
-            (augmented / "model.safetensors").write_bytes(b"x")
-            self.assertEqual(config.installed_release_profile(), config.WHISPER_TINY_AUG_PROFILE)
+            other = config.live_model_dir(config.WAV2VEC2_PROFILE)
+            other.mkdir(parents=True)
+            (other / "model.safetensors").write_bytes(b"x")
+            self.assertEqual(config.installed_release_profile(), config.WAV2VEC2_PROFILE)
             default = config.live_model_dir(config.DEFAULT_LIVE_MODEL_PROFILE)
             default.mkdir(parents=True)
             (default / "model.safetensors").write_bytes(b"x")

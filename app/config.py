@@ -84,7 +84,8 @@ WHISPER_FINAL_PROFILE = "whisper-final"
 WHISPER_BASE_PRETRAINED_PROFILE = "whisper-base-pretrained"
 WHISPER_TINY_PROFILE = "whisper-tiny-comparison"
 WHISPER_TINY_PRETRAINED_PROFILE = "whisper-tiny-pretrained"
-# Model M2: tiny.en fine-tuned with noise/speed augmentation (scripts/finetune_augmented.py).
+# Model M2 (experiment only): tiny.en fine-tuned with noise/speed augmentation
+# (scripts/finetune_augmented.py). Not offered in the release UI: see DEFAULT_LIVE_MODEL_PROFILE.
 WHISPER_TINY_AUG_PROFILE = "whisper-tiny-augmented"
 WAV2VEC2_PROFILE = "wav2vec2-comparison"
 WAV2VEC2_PRETRAINED_PROFILE = "wav2vec2-pretrained"
@@ -123,9 +124,12 @@ LIVE_MODEL_PROFILES = {
 }
 
 DEFAULT_MODEL_PROFILE = "light"
-DEFAULT_LIVE_MODEL_PROFILE = WHISPER_FINAL_PROFILE
-RELEASE_MODEL_PROFILES = (WHISPER_FINAL_PROFILE, WHISPER_TINY_PROFILE, WAV2VEC2_PROFILE,
-                          WHISPER_TINY_AUG_PROFILE)
+# Final model (team decision 2026-12-11): Whisper tiny.en fine-tuned (model M1).
+# Same command accuracy as base.en on the test split, ~2x faster, no false actions in a quiet
+# room or under background babble (1/20). The augmented models (M2, M3) are experiments only:
+# better in loud noise but they turn room sound / background speech into slide commands.
+DEFAULT_LIVE_MODEL_PROFILE = WHISPER_TINY_PROFILE
+RELEASE_MODEL_PROFILES = (WHISPER_TINY_PROFILE, WHISPER_FINAL_PROFILE, WAV2VEC2_PROFILE)
 
 
 def live_model_dir(profile):
