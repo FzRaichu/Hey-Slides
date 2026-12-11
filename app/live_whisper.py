@@ -53,6 +53,15 @@ class SpeechBuffer:
         return None
 
 
+def warm_up(model, runs=2):
+    """Decode a little quiet noise so the first real command is not slowed by PyTorch's
+    first-run setup (measured: first final ~4 s late without this)."""
+    noise = np.random.default_rng(0).normal(0, 0.003, config.SAMPLE_RATE).astype(np.float32)
+    for _ in range(runs):
+        model.transcribe(noise, check_speech=False)
+    speech_spans(noise)  # load the VAD model as well
+
+
 class LiveWhisper:
     def __init__(self, path):
         path = Path(path)
@@ -71,6 +80,7 @@ class LiveWhisper:
             path, local_files_only=True, use_safetensors=True
         )
         self.model.eval()
+        warm_up(self)
 
     def transcribe(self, samples, check_speech=True):
         # A loud sound can open the buffer. Confirm speech before decoding a final.
@@ -102,6 +112,7 @@ class LiveWav2Vec2:
         self.model = Wav2Vec2ForCTC.from_pretrained(
             path, local_files_only=True, use_safetensors=True
         ).eval()
+        warm_up(self)
 
     def transcribe(self, samples, check_speech=True):
         if check_speech and not speech_spans(samples):
