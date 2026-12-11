@@ -113,7 +113,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--input", choices=("replay", "speaker"), default="replay")
     parser.add_argument("--target", choices=("powerpoint", "demo"), default="powerpoint")
-    parser.add_argument("--model", default=config.WHISPER_TINY_AUG_PROFILE,
+    parser.add_argument("--model", default=config.DEFAULT_LIVE_MODEL_PROFILE,
                         help="profile key from app/config.py LIVE_MODEL_PROFILES")
     parser.add_argument("--manifest", type=Path, default=Path("dataset/prepared-v2/metadata-final.csv"))
     parser.add_argument("--noncommand-dir", type=Path, default=Path("dataset/noncommand-tts"))
