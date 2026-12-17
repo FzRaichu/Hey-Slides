@@ -1,5 +1,6 @@
 """Microphone worker. Tkinter stays on the main thread; audio callbacks only queue."""
 
+from collections import deque
 import queue
 import threading
 import time
@@ -15,6 +16,44 @@ from app.live_whisper import LiveWav2Vec2, LiveWhisper, UtteranceRecognizer
 from app.command_recognition import CommandRecognizer, align_command_endpoint
 
 
+class AudioTimeline:
+    """Map a stream sample position to the perf_counter time it reached the app.
+
+    Each audio block is stored as (sample index just after the block, callback time).
+    A sample inside a block was captured (block_end - sample) / rate seconds before
+    the callback fired. Driver/hardware input latency before the callback is not
+    visible here, so latencies measured from this are from "audio reached the app".
+    """
+
+    def __init__(self, sample_rate, max_blocks=4000):
+        self.sample_rate = sample_rate
+        self.blocks = deque(maxlen=max_blocks)  # ~100 s of 25 ms blocks
+        self.samples = 0
+
+    def add(self, n_samples, received_at):
+        self.samples += n_samples
+        self.blocks.append((self.samples, received_at))
+
+    def time_of(self, sample):
+        match = None
+        for end, received_at in reversed(self.blocks):
+            if end < sample:
+                break
+            match = (end, received_at)
+        if match is None:
+            return None
+        end, received_at = match
+        return received_at - (end - sample) / self.sample_rate
+
+
+def speech_end_at(words, base_sample, timeline):
+    """perf_counter time of the end of the last recognized word, or None."""
+    ends = [float(word["end"]) for word in words or [] if "end" in word]
+    if not ends:
+        return None
+    return timeline.time_of(base_sample + round(max(ends) * timeline.sample_rate))
+
+
 class MicrophoneSession:
     def __init__(self):
         self.events = queue.Queue()
@@ -22,6 +61,7 @@ class MicrophoneSession:
         self._thread = None
         self._model = None
         self._model_profile = None
+        self._endpoint_silence = None
         self.session_id = ""
 
     @property
@@ -29,7 +69,7 @@ class MicrophoneSession:
         return self._thread is not None and self._thread.is_alive()
 
     def start(self, device=None, model_profile=config.DEFAULT_MODEL_PROFILE,
-              command_assist=True, record_audio=False, command_mode="wake"):
+              command_assist=True, record_audio=False, command_mode="wake", endpoint_silence=None):
         if command_mode not in config.COMMAND_MODES:
             raise ValueError("Unknown command mode")
         if self.running:
@@ -40,7 +80,7 @@ class MicrophoneSession:
             raise ValueError("Unknown microphone model profile")
         model_dir = config.PROJECT_ROOT / "models" / config.LIVE_MODEL_PROFILES[model_profile]["name"]
         self._thread = threading.Thread(target=self._run,
-                                        args=(device, model_profile, model_dir, command_assist, record_audio, command_mode), daemon=True)
+                                        args=(device, model_profile, model_dir, command_assist, record_audio, command_mode, endpoint_silence), daemon=True)
         self._thread.start()
 
     def stop(self):
@@ -49,7 +89,7 @@ class MicrophoneSession:
     def _emit(self, kind, **payload):
         self.events.put({"kind": kind, "session_id": self.session_id, **payload})
 
-    def _run(self, device, model_profile, model_dir, command_assist=True, record_audio=False, command_mode="wake"):
+    def _run(self, device, model_profile, model_dir, command_assist=True, record_audio=False, command_mode="wake", endpoint_silence=None):
         profile_settings = config.LIVE_MODEL_PROFILES[model_profile]
         buffered = model_profile in config.BUFFERED_LIVE_PROFILES
         command_assist = command_assist and not buffered
@@ -74,7 +114,7 @@ class MicrophoneSession:
         try:
             import sounddevice as sd
             self._emit("status", text=f"Loading {profile_settings['label']}...")
-            if self._model is None or self._model_profile != model_profile:
+            if self._model is None or self._model_profile != model_profile or self._endpoint_silence != endpoint_silence:
                 # Release the previous model before loading another profile.
                 self._model = None
                 if model_profile in config.WHISPER_LIVE_PROFILES:
@@ -82,12 +122,15 @@ class MicrophoneSession:
                 elif model_profile in config.WAV2VEC2_LIVE_PROFILES:
                     self._model = LiveWav2Vec2(model_dir)
                 else:
-                    self._model = load_model(model_dir)
+                    self._model = load_model(model_dir, endpoint_silence)
                 self._model_profile = model_profile
+                self._endpoint_silence = endpoint_silence
             if self._stop.is_set():
                 return
             recognizer = (UtteranceRecognizer(self._model) if buffered
                           else StreamingRecognizer(self._model, config.SAMPLE_RATE))
+            timeline = AudioTimeline(config.SAMPLE_RATE)
+            general_base = -recognizer.warm_up(config.SAMPLE_RATE) if not buffered and endpoint_silence is not None else 0
             command_recognizer = CommandRecognizer(self._model, config.SAMPLE_RATE,
                                                   require_prefix=command_mode == "wake") if command_assist else None
             extractor = ManualMFCC()
@@ -121,6 +164,7 @@ class MicrophoneSession:
                     if recording is not None:
                         recording.writeframesraw(pcm)
                         recorded_samples += len(pcm) // 2
+                    timeline.add(len(pcm) // 2, received_at)
                     event = recognizer.feed(pcm)
                     command_event = command_recognizer.feed(pcm) if command_recognizer else None
                     if command_recognizer:
@@ -141,6 +185,11 @@ class MicrophoneSession:
                             now = time.perf_counter()
                             event["latency_ms"] = event["endpoint_ms"] + (now - received_at) * 1000
                             event["speech_end_at"] = now - event["latency_ms"] / 1000
+                        if kind == "final" and not buffered:
+                            end = speech_end_at(event.get("words"), general_base, timeline)
+                            if end is not None:
+                                event["speech_end_at"] = end
+                                event["latency_ms"] = (time.perf_counter() - end) * 1000
                         self._emit(kind, **event, utterance_id=f"{self.session_id}:{utterance}",
                                    queue_ms=age_ms,
                                    # Partial text is shown, never acted on.

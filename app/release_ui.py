@@ -80,6 +80,7 @@ def microphone_choices(sd):
 
 
 class ReleaseApp:
+    IDLE_HEARD = "Live transcript appears here while you speak."
     def __init__(self, root, powerpoint=None, session=None):
         self.root = root
         self.powerpoint = powerpoint if powerpoint is not None else PowerPointAdapter()
@@ -102,7 +103,7 @@ class ReleaseApp:
         self.record = tk.BooleanVar(value=False)
         self.connection = tk.StringVar(value="Open your presentation and press F5 to start Slide Show.")
         self.listening = tk.StringVar(value="Microphone off")
-        self.partial_text = tk.StringVar(value="")
+        self.heard = tk.StringVar(value=self.IDLE_HEARD)
         self.result = tk.StringVar(value="No command yet")
         self.demo = tk.StringVar(value="Slide 1 of 10")
         self.level = tk.StringVar(value="Input level: —")
@@ -197,7 +198,7 @@ class ReleaseApp:
                                         padx=15, pady=8, state="disabled")
         self.transcript.grid(row=5, column=0, sticky="nsew")
         self.transcript.tag_config("outcome", foreground=T["muted"], spacing3=9)
-        self.label(self.room, variable=self.partial_text, size=12, color=T["muted"]).grid(row=7, column=0, sticky="w")
+        self.label(self.room, variable=self.heard, size=12, color=T["muted"]).grid(row=7, column=0, sticky="w")
         self.label(self.room, variable=self.result, size=12, color=T["muted"], center=True).grid(
             row=6, column=0, pady=(3, 0)
         )
@@ -422,7 +423,7 @@ class ReleaseApp:
         self.parser.reset()
         self.session.stop()
         self.listening.set("Microphone off")
-        self.partial_text.set("")
+        self.heard.set(self.IDLE_HEARD)
         self.meter.set(0)
         self.update_controls()
 
@@ -503,9 +504,9 @@ class ReleaseApp:
                     self.meter.set(max(0, min((dbfs + 60) / 60, 1)))
                     self.level.set(f"Input level: {dbfs:.0f} dBFS")
                 elif kind == "partial":
-                    self.partial_text.set(f"{event['text']} …" if event["text"] else "")
+                    self.heard.set(f"{event['text']} …" if event["text"] else "")
                 elif kind == "final":
-                    self.partial_text.set("")
+                    self.heard.set(event["text"] or self.IDLE_HEARD)
                     if event.get("allow_action") and event["text"]:
                         self.handle_final(event)
                 elif kind == "error":
