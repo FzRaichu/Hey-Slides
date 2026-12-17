@@ -3,8 +3,8 @@
 Eksperimen ini membandingkan Whisper base.en, Whisper tiny.en, dan
 Wav2Vec2 base-960h. Setiap kandidat diadaptasi dari checkpoint ASR awal
 yang ditunjukkan di bawah. Ketiga sesi fine-tuning selesai sebelum
-perbandingan pada data test dijalankan. Model default aplikasi tetap
-Whisper base.en yang sudah tersedia pada versi demo.
+perbandingan pada data test dijalankan. Versi rilis Windows memilih
+Whisper tiny.en hasil fine-tuning (M1) sebagai default.
 
 | Kandidat | Checkpoint awal | Parameter yang dilatih |
 |---|---|---|
@@ -57,7 +57,7 @@ Wav2Vec2 tidak diikuti peningkatan ketepatan perintah pada test.
 
 ## Implikasi untuk model final
 
-Whisper tiny.en hasil fine-tuning menjadi kandidat utama untuk uji live.
+Whisper tiny.en hasil fine-tuning dipilih sebagai default rilis Windows.
 Pada data ini, keberhasilan perintah dan WER-nya sama dengan base.en
 hasil fine-tuning, sementara median pemrosesan sekitar 51% lebih rendah.
 Angka 167,5 ms meliputi pemrosesan klip setelah tersedia. Profil
@@ -80,8 +80,8 @@ baru dan kondisi tenang serta bising.
 Untuk membandingkan lewat mikrofon, buka Start Prototype dan pilih profil
 di Settings. Whisper Base English, Whisper Tiny English, dan Wav2Vec2
 English masing-masing tersedia sebagai Pretrained dan Fine-tuned.
-Profil default adalah Whisper Base English (Fine-tuned). Klik Stop
-sebelum mengganti profil, lalu Start listening. Gunakan mode Direct,
+Pilih profil yang ingin diuji. Klik Stop sebelum mengganti profil,
+lalu Start listening. Gunakan mode Direct,
 mikrofon, dan deck yang sama untuk semua kandidat.
 
 ## Menjalankan ulang

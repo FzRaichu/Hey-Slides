@@ -8,11 +8,14 @@ runtime. It uses the three local fine-tuned checkpoints below.
 
 | Release model | Checkpoint directory under models |
 |---|---|
-| Whisper Base English (default) | whisper-base.en-final-v1 |
-| Whisper Tiny English | asr-comparison-v1/whisper-tiny.en |
+| Whisper Tiny English, fine-tuned (M1, default) | asr-comparison-v1/whisper-tiny.en |
+| Whisper Base English | whisper-base.en-final-v1 |
 | Wav2Vec2 English | asr-comparison-v1/wav2vec2-base-960h |
 
-Keep the model configuration, tokenizer, and weights together.
+If the Tiny M1 weights are missing when launching from source, the app
+selects the first available release checkpoint. The installer build
+requires all three checkpoints. Keep each model's configuration, tokenizer,
+and weights together.
 The preparation scripts and checkpoint provenance are described in
 [the comparison report](ASR_MODEL_COMPARISON.md). The private training
 recordings and checkpoint files are distributed outside Git.

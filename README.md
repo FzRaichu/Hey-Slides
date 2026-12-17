@@ -1,6 +1,15 @@
 # Hey Slides — local speech recognition prototype
 
-Working direction: English speech-to-text with a pretrained local Vosk model,
+## Windows release
+
+The Windows release opens with **Whisper Tiny English fine-tuned (M1)**
+when its checkpoint is available. Whisper Base English and Wav2Vec2 English
+are also available as release profiles. See the [Windows release guide](report/WINDOWS_RELEASE.md)
+for the launcher, model files, and installer build.
+
+## Original prototype
+
+The original prototype used a pretrained local Vosk model for English speech-to-text,
 **Direct commands** by default, an optional **Hey Slides** prefix, an internal five-slide viewer,
 and a Windows PowerPoint slideshow adapter.
 The student confirmed English–Indonesian presentations on 19 October. The live
