@@ -62,6 +62,7 @@ class MicrophoneSession:
         self._model = None
         self._model_profile = None
         self._endpoint_silence = None
+        self._model_key = None
         self.session_id = ""
 
     @property
@@ -125,6 +126,7 @@ class MicrophoneSession:
                     self._model = load_model(model_dir, endpoint_silence)
                 self._model_profile = model_profile
                 self._endpoint_silence = endpoint_silence
+                self._model_key = (model_profile, endpoint_silence)
             if self._stop.is_set():
                 return
             recognizer = (UtteranceRecognizer(self._model) if buffered
