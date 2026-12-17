@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import PureWindowsPath
 from queue import Empty
+from time import perf_counter
 import tkinter as tk
 
 import customtkinter as ctk
@@ -93,7 +94,7 @@ class ReleaseApp:
         self.model_choices = {MODEL_NAMES[key]: label for label, key in self.profiles.items()}
         self.devices = {DEFAULT_MIC: None}
         self.mics_checked = False
-        self.selected_model = tk.StringVar(value=config.LIVE_MODEL_PROFILES[config.DEFAULT_LIVE_MODEL_PROFILE]["label"])
+        self.selected_model = tk.StringVar(value=config.LIVE_MODEL_PROFILES[config.installed_release_profile()]["label"])
         self.model_name = tk.StringVar(
             value=next(name for name, label in self.model_choices.items() if label == self.selected_model.get())
         )
@@ -101,6 +102,7 @@ class ReleaseApp:
         self.record = tk.BooleanVar(value=False)
         self.connection = tk.StringVar(value="Open your presentation and press F5 to start Slide Show.")
         self.listening = tk.StringVar(value="Microphone off")
+        self.partial_text = tk.StringVar(value="")
         self.result = tk.StringVar(value="No command yet")
         self.demo = tk.StringVar(value="Slide 1 of 10")
         self.level = tk.StringVar(value="Input level: —")
@@ -195,6 +197,7 @@ class ReleaseApp:
                                         padx=15, pady=8, state="disabled")
         self.transcript.grid(row=5, column=0, sticky="nsew")
         self.transcript.tag_config("outcome", foreground=T["muted"], spacing3=9)
+        self.label(self.room, variable=self.partial_text, size=12, color=T["muted"]).grid(row=7, column=0, sticky="w")
         self.label(self.room, variable=self.result, size=12, color=T["muted"], center=True).grid(
             row=6, column=0, pady=(3, 0)
         )
@@ -419,6 +422,7 @@ class ReleaseApp:
         self.parser.reset()
         self.session.stop()
         self.listening.set("Microphone off")
+        self.partial_text.set("")
         self.meter.set(0)
         self.update_controls()
 
@@ -444,8 +448,11 @@ class ReleaseApp:
 
     def handle_final(self, event):
         text = event["text"]
+        began = perf_counter()
         decision = self.parser.accept(text, event["utterance_id"])
-        self.diagnostics.set(f"Heard: {text}\nProcessing: {event['decode_ms']:.0f} ms")
+        latency = event.get("latency_ms")
+        self.diagnostics.set(f"Heard: {text}\nProcessing: {event['decode_ms']:.0f} ms"
+                             + (f"\nEnd of speech → text: {latency:.0f} ms" if latency is not None else ""))
         if not decision.action:
             self.append_transcript(text)
             return
@@ -465,8 +472,11 @@ class ReleaseApp:
             outcome = f"Slide {slide}" + ("" if changed else " · already there")
             self.result.set(outcome)
             self.append_transcript(text, outcome)
+            done = perf_counter()
+            speech_end = event.get("speech_end_at")
             self.log("slide_action", command=text, slide=slide, moved=changed, target=self.mode,
-                     processing_ms=event["decode_ms"])
+                     processing_ms=event["decode_ms"], latency_ms=latency, action_ms=(done - began) * 1000,
+                     end_to_end_ms=None if speech_end is None else (done - speech_end) * 1000)
         except (ValueError, PowerPointCommandError) as exc:
             self.result.set(str(exc))
             self.append_transcript(text, str(exc))
@@ -492,8 +502,12 @@ class ReleaseApp:
                     dbfs = 20 * math.log10(max(event["rms"], 1e-6))
                     self.meter.set(max(0, min((dbfs + 60) / 60, 1)))
                     self.level.set(f"Input level: {dbfs:.0f} dBFS")
-                elif kind == "final" and event.get("allow_action") and event["text"]:
-                    self.handle_final(event)
+                elif kind == "partial":
+                    self.partial_text.set(f"{event['text']} …" if event["text"] else "")
+                elif kind == "final":
+                    self.partial_text.set("")
+                    if event.get("allow_action") and event["text"]:
+                        self.handle_final(event)
                 elif kind == "error":
                     self.stop()
                     self.listening.set("Microphone off")

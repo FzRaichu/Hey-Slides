@@ -84,11 +84,14 @@ WHISPER_FINAL_PROFILE = "whisper-final"
 WHISPER_BASE_PRETRAINED_PROFILE = "whisper-base-pretrained"
 WHISPER_TINY_PROFILE = "whisper-tiny-comparison"
 WHISPER_TINY_PRETRAINED_PROFILE = "whisper-tiny-pretrained"
+# Model M2 (experiment only): tiny.en fine-tuned with noise/speed augmentation
+# (scripts/finetune_augmented.py). Not offered in the release UI: see DEFAULT_LIVE_MODEL_PROFILE.
+WHISPER_TINY_AUG_PROFILE = "whisper-tiny-augmented"
 WAV2VEC2_PROFILE = "wav2vec2-comparison"
 WAV2VEC2_PRETRAINED_PROFILE = "wav2vec2-pretrained"
 WHISPER_LIVE_PROFILES = (
     WHISPER_LIVE_PROFILE, WHISPER_FINAL_PROFILE, WHISPER_BASE_PRETRAINED_PROFILE,
-    WHISPER_TINY_PROFILE, WHISPER_TINY_PRETRAINED_PROFILE,
+    WHISPER_TINY_PROFILE, WHISPER_TINY_PRETRAINED_PROFILE, WHISPER_TINY_AUG_PROFILE,
 )
 WAV2VEC2_LIVE_PROFILES = (WAV2VEC2_PROFILE, WAV2VEC2_PRETRAINED_PROFILE)
 BUFFERED_LIVE_PROFILES = (*WHISPER_LIVE_PROFILES, *WAV2VEC2_LIVE_PROFILES)
@@ -105,6 +108,9 @@ LIVE_MODEL_PROFILES = {
     WHISPER_TINY_PRETRAINED_PROFILE: {"name": "whisper-tiny.en-comparison-source",
                                      "label": "Whisper Tiny English (Pretrained)",
                                      "queue_blocks": 200, "max_queue_ms": 4000},
+    WHISPER_TINY_AUG_PROFILE: {"name": "asr-local-aug/whisper-tiny.en",
+                               "label": "Whisper Tiny English (Fine-tuned + Augmented)",
+                               "queue_blocks": 200, "max_queue_ms": 4000},
     WAV2VEC2_PROFILE: {"name": "asr-comparison-v1/wav2vec2-base-960h",
                       "label": "Wav2Vec2 English (Fine-tuned)",
                       "queue_blocks": 200, "max_queue_ms": 4000},
@@ -118,8 +124,24 @@ LIVE_MODEL_PROFILES = {
 }
 
 DEFAULT_MODEL_PROFILE = "light"
-DEFAULT_LIVE_MODEL_PROFILE = WHISPER_FINAL_PROFILE
-RELEASE_MODEL_PROFILES = (WHISPER_FINAL_PROFILE, WHISPER_TINY_PROFILE, WAV2VEC2_PROFILE)
+# Final model (team decision 2026-12-11): Whisper tiny.en fine-tuned (model M1).
+# Same command accuracy as base.en on the test split, ~2x faster, no false actions in a quiet
+# room or under background babble (1/20). The augmented models (M2, M3) are experiments only:
+# better in loud noise but they turn room sound / background speech into slide commands.
+DEFAULT_LIVE_MODEL_PROFILE = WHISPER_TINY_PROFILE
+RELEASE_MODEL_PROFILES = (WHISPER_TINY_PROFILE, WHISPER_FINAL_PROFILE, WAV2VEC2_PROFILE)
+
+
+def live_model_dir(profile):
+    return PROJECT_ROOT / "models" / LIVE_MODEL_PROFILES[profile]["name"]
+
+
+def installed_release_profile():
+    """The default release model if its checkpoint is present, else the first one that is."""
+    for profile in (DEFAULT_LIVE_MODEL_PROFILE, *RELEASE_MODEL_PROFILES):
+        if (live_model_dir(profile) / "model.safetensors").is_file():
+            return profile
+    return DEFAULT_LIVE_MODEL_PROFILE
 
 
 def model_path(profile=DEFAULT_MODEL_PROFILE):
@@ -134,3 +156,16 @@ MODEL_URL = f"https://alphacephei.com/vosk/models/{MODEL_NAME}.zip"
 USER_DATA_DIR = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local")) / "HeySlides"
 LOG_DIR = USER_DATA_DIR / "logs" if getattr(sys, "frozen", False) else PROJECT_ROOT / "logs"
 AUDIO_BLOCK_SAMPLES = 400  # 25 ms pada 16 kHz
+# Jeda hening (ms) yang menutup satu ucapan pada jalur Whisper/Wav2Vec2.
+# Ukur dulu dengan scripts/whisper_latency.py sebelum mengubahnya.
+BUFFERED_ENDPOINT_MS = 450
+# CPU threads for Whisper/Wav2Vec2 inference. None = half the logical CPUs (4..8), which
+# leaves room for audio capture, the UI and PowerPoint. Measured on a Ryzen 7 8845HS
+# (plugged in): tiny.en decode 233 ms at 4 threads, 187 ms at 8.
+INFERENCE_THREADS = None
+
+
+def inference_threads():
+    if INFERENCE_THREADS:
+        return INFERENCE_THREADS
+    return max(4, min(8, (os.cpu_count() or 8) // 2))

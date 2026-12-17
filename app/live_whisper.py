@@ -13,10 +13,14 @@ from app.whisper_recognition import speech_spans
 class SpeechBuffer:
     """Collect a bounded utterance, keeping the audio just before speech starts."""
 
-    def __init__(self):
+    def __init__(self, endpoint_ms=None):
         self.frame_samples = config.AUDIO_BLOCK_SAMPLES
+        self.frame_ms = self.frame_samples * 1000 / config.SAMPLE_RATE
         self.pre_roll = deque(maxlen=6)
-        self.trailing_frames = 18  # 450 ms
+        # Silence that closes an utterance (default 450 ms = 18 blocks of 25 ms).
+        endpoint_ms = config.BUFFERED_ENDPOINT_MS if endpoint_ms is None else endpoint_ms
+        self.trailing_frames = max(1, round(endpoint_ms / self.frame_ms))
+        self.endpoint_ms = self.trailing_frames * self.frame_ms
         self.max_frames = 8 * config.SAMPLE_RATE // self.frame_samples
         self.frames = []
         self.quiet_frames = 0
@@ -49,6 +53,15 @@ class SpeechBuffer:
         return None
 
 
+def warm_up(model, runs=2):
+    """Decode a little quiet noise so the first real command is not slowed by PyTorch's
+    first-run setup (measured: first final ~4 s late without this)."""
+    noise = np.random.default_rng(0).normal(0, 0.003, config.SAMPLE_RATE).astype(np.float32)
+    for _ in range(runs):
+        model.transcribe(noise, check_speech=False)
+    speech_spans(noise)  # load the VAD model as well
+
+
 class LiveWhisper:
     def __init__(self, path):
         path = Path(path)
@@ -61,16 +74,19 @@ class LiveWhisper:
             raise RuntimeError("Whisper needs PyTorch and Transformers in this Python environment.") from exc
 
         self.torch = torch
-        torch.set_num_threads(4)
+        torch.set_num_threads(config.inference_threads())
         self.processor = WhisperProcessor.from_pretrained(path, local_files_only=True)
         self.model = WhisperForConditionalGeneration.from_pretrained(
             path, local_files_only=True, use_safetensors=True
         )
         self.model.eval()
+        warm_up(self)
 
-    def transcribe(self, samples):
-        # A loud sound can open the buffer. Confirm speech before decoding.
-        if not speech_spans(samples):
+    def transcribe(self, samples, check_speech=True):
+        # A loud sound can open the buffer. Confirm speech before decoding a final.
+        # Partials skip this: the VAD rejects the first few hundred ms of an utterance,
+        # and partial text is display-only.
+        if check_speech and not speech_spans(samples):
             return ""
         audio = self.processor.feature_extractor(samples, sampling_rate=config.SAMPLE_RATE,
                                                  return_tensors="pt", return_attention_mask=True)
@@ -91,14 +107,15 @@ class LiveWav2Vec2:
             raise RuntimeError("Wav2Vec2 needs PyTorch and Transformers in this Python environment.") from exc
 
         self.torch = torch
-        torch.set_num_threads(4)
+        torch.set_num_threads(config.inference_threads())
         self.processor = Wav2Vec2Processor.from_pretrained(path, local_files_only=True)
         self.model = Wav2Vec2ForCTC.from_pretrained(
             path, local_files_only=True, use_safetensors=True
         ).eval()
+        warm_up(self)
 
-    def transcribe(self, samples):
-        if not speech_spans(samples):
+    def transcribe(self, samples, check_speech=True):
+        if check_speech and not speech_spans(samples):
             return ""
         audio = self.processor.feature_extractor(
             samples, sampling_rate=config.SAMPLE_RATE, return_tensors="pt"
@@ -108,16 +125,65 @@ class LiveWav2Vec2:
         return self.processor.batch_decode(tokens)[0].strip()
 
 
+PARTIAL_MIN_MS = 300        # do not guess from less audio than this
+PARTIAL_INTERVAL_MS = 400   # re-decode the growing utterance at most this often
+
+
 class UtteranceRecognizer:
-    def __init__(self, model):
+    """Pause-based recognizer that also shows partial text while the user speaks.
+
+    While speech is ongoing, the audio collected so far is re-transcribed every
+    PARTIAL_INTERVAL_MS of new audio (slower models get a longer interval) and
+    emitted as a "partial" event. Partials are display-only; only the "final"
+    event at the end of the utterance may move a slide.
+    """
+
+    def __init__(self, model, partials=True, endpoint_ms=None):
         self.model = model
-        self.buffer = SpeechBuffer()
+        self.buffer = SpeechBuffer(endpoint_ms)
+        self.partials = partials
+        self._reset_partial()
+
+    def _reset_partial(self):
+        self.partial_at = 0
+        self.partial_text = ""
+        self.partial_interval_ms = PARTIAL_INTERVAL_MS
 
     def feed(self, pcm):
         began = perf_counter()
         utterance = self.buffer.feed(pcm)
         if utterance is None:
-            return None
+            return self._partial()
+        shown = self.partial_text
+        self._reset_partial()
         text = self.model.transcribe(utterance)
-        return {"kind": "final", "text": text, "words": [], "changed": bool(text),
-                "decode_ms": (perf_counter() - began) * 1000}
+        # Emit an empty final too when partial text was shown, so the UI can clear it.
+        return {"kind": "final", "text": text, "words": [], "changed": bool(text or shown),
+                "decode_ms": (perf_counter() - began) * 1000,
+                "audio_ms": len(utterance) * 1000 / config.SAMPLE_RATE,
+                # Silence already waited before this decode started (part of end-to-end latency).
+                "endpoint_ms": self.buffer.endpoint_ms}
+
+    def _partial(self):
+        buffer = self.buffer
+        if not buffer.frames or buffer.discarding:
+            if self.partial_at:
+                self._reset_partial()
+            return None
+        # Once the speaker goes quiet, keep the CPU free for the final decode.
+        if not self.partials or buffer.quiet_frames:
+            return None
+        heard_ms = len(buffer.frames) * buffer.frame_samples * 1000 / config.SAMPLE_RATE
+        if heard_ms < PARTIAL_MIN_MS or heard_ms - self.partial_at < self.partial_interval_ms:
+            return None
+        began = perf_counter()
+        text = self.model.transcribe(np.concatenate(buffer.frames), check_speech=False)
+        decode_ms = (perf_counter() - began) * 1000
+        self.partial_at = heard_ms
+        # A slow model must not fall behind the microphone: space out its partials.
+        self.partial_interval_ms = max(PARTIAL_INTERVAL_MS, 1.5 * decode_ms)
+        changed = bool(text) and text != self.partial_text
+        if text:
+            self.partial_text = text
+        return {"kind": "partial", "text": text, "words": [], "changed": changed,
+                "decode_ms": decode_ms, "audio_ms": heard_ms}

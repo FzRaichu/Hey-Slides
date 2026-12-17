@@ -56,9 +56,9 @@ class ReleaseUITests(unittest.TestCase):
         self.ui.poll()
 
     def test_three_fine_tuned_models_and_explicit_start(self):
-        self.assertEqual(len(self.ui.model_menu.cget("values")), 3)
+        self.assertEqual(len(self.ui.model_menu.cget("values")), len(config.RELEASE_MODEL_PROFILES))
         self.assertTrue(all("Fine-tuned" in label for label in self.ui.profiles))
-        self.assertEqual(self.ui.profiles[self.ui.selected_model.get()], config.WHISPER_FINAL_PROFILE)
+        self.assertEqual(self.ui.profiles[self.ui.selected_model.get()], config.installed_release_profile())
         self.ui.connect()
         self.assertIn("Connected", self.ui.connection.get())
         self.assertIsNone(self.session.last_start)
@@ -92,6 +92,39 @@ class ReleaseUITests(unittest.TestCase):
         self.ui.toggle_setup()
         self.command("next slide")
         self.assertEqual(self.window.View.index, 1)
+
+    def test_partial_text_is_shown_live_but_never_moves_a_slide(self):
+        self.ui.connect()
+        self.ui.start()
+        sid = self.session.session_id
+        self.session.events.put({"kind": "partial", "text": "go to slide", "allow_action": False,
+                                 "session_id": sid, "utterance_id": sid + ":0", "decode_ms": 150})
+        self.ui.poll()
+        self.assertEqual(self.ui.heard.get(), "go to slide …")
+        self.assertEqual(self.window.View.index, 1)
+        self.command("go to slide four")
+        self.assertEqual(self.ui.heard.get(), "go to slide four")
+        self.assertEqual(self.window.View.index, 4)
+        self.ui.stop()
+        self.assertEqual(self.ui.heard.get(), ReleaseApp.IDLE_HEARD)
+
+    def test_latency_is_shown_and_logged_end_to_end(self):
+        from time import perf_counter
+
+        self.ui.connect()
+        self.ui.start()
+        sid = self.session.session_id
+        self.session.events.put({"kind": "final", "text": "next slide", "allow_action": True,
+                                 "session_id": sid, "utterance_id": sid + ":1", "decode_ms": 170,
+                                 "latency_ms": 620, "speech_end_at": perf_counter() - 0.62})
+        self.ui.poll()
+        self.assertIn("620 ms", self.ui.diagnostics.get())
+        entries = [line for line in self.ui.log_path.read_text(encoding="utf-8").splitlines()
+                   if "slide_action" in line]
+        import json
+        action = json.loads(entries[-1])
+        self.assertEqual(action["latency_ms"], 620)
+        self.assertGreaterEqual(action["end_to_end_ms"], 620)
 
     def test_no_slideshow_and_missing_microphone_show_guidance(self):
         self.application.SlideShowWindows.items = []
