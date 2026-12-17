@@ -1,6 +1,7 @@
 """Adapter contract tests; COM objects are fakes, not evidence of Office compatibility."""
 
 from types import SimpleNamespace as NS
+from pathlib import Path
 import unittest
 
 from app.powerpoint import PowerPointAdapter, PowerPointError, PowerPointCommandError
@@ -64,6 +65,22 @@ class PowerPointTests(unittest.TestCase):
         self.assertFalse(hasattr(self.window, "HWND"))
         self.adapter.connect()
         self.assertEqual(self.adapter.apply("next").state.slide, 2)
+
+    def test_preview_exports_current_slide_within_bounds_without_navigation(self):
+        calls = []
+
+        def export(path, file_type, width, height):
+            calls.append((Path(path), file_type, width, height))
+            Path(path).write_bytes(b"slide image")
+
+        self.window.Presentation.PageSetup = NS(SlideWidth=960, SlideHeight=540)
+        self.window.View = NS(Slide=NS(SlideIndex=1, Export=export))
+        self.adapter.connect()
+        self.assertIsNone(self.adapter.preview_png(2, 640, 200))
+        self.assertEqual(self.adapter.preview_png(1, 640, 200), b"slide image")
+        path, fmt, width, height = calls[0]
+        self.assertEqual((fmt, width, height), ("PNG", 356, 200))
+        self.assertFalse(path.exists())
 
     def test_current_slide_is_read_before_each_action(self):
         self.adapter.connect()

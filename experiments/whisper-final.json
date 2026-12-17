@@ -1,0 +1,70 @@
+{
+  "checkpoint_source": "openai/whisper-base.en",
+  "checkpoint_revision": "911407f4214e0e1d82085af863093ec0b66f9cd6",
+  "pretrained_sha256": "d4dd5542fd6a1d35639e21384238f3bfe6c557c849d392b5905d33ee29e71db5",
+  "manifest_sha256": "27072abb87eb725df26c6a67e30da9f44f6eefb20fdc2c5e1c64f01c4db60241",
+  "environment": {
+    "python": "3.12.4",
+    "torch": "2.7.1+cpu",
+    "transformers": "4.51.3"
+  },
+  "config": {
+    "seed": 42,
+    "epochs": 3,
+    "learning_rate": 1e-05,
+    "batch_size": 4,
+    "threads": 6,
+    "optimizer": "AdamW",
+    "device": "cpu",
+    "trainable": "last decoder layer",
+    "selection": "lowest validation token loss",
+    "generation": {
+      "do_sample": false,
+      "num_beams": 1,
+      "max_new_tokens": 64
+    }
+  },
+  "validation_baseline_loss": 2.2375324401302614,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.9990759620887,
+      "validation_loss": 0.2157714375551196
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.1213224816378335,
+      "validation_loss": 0.06836257075917894
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.03525112473252059,
+      "validation_loss": 0.02727004512064699
+    }
+  ],
+  "selected_epoch": 3,
+  "changed_values": 4203004,
+  "trainable_before_sha256": "c5a7718c7c4ee3905c9184e9498854ec227746c17960457b36e233f50153dea8",
+  "trainable_after_sha256": "2874dce73469781a149a8916f5b8fc5314b9cfb01b5c2b8163ac41ba7120ed37",
+  "reload_reproduced": true,
+  "final_checkpoint_sha256": "cc2996df04bf79e5d53daa85b5b53690ac4233b123872330adc1928ec75b5acd",
+  "clips_per_split": {
+    "train": 174,
+    "validation": 60,
+    "test": 60
+  },
+  "baseline": {
+    "wer": 0.10909090909090909,
+    "commands_correct": 60,
+    "count": 60,
+    "errors": 24,
+    "reference_words": 220
+  },
+  "fine_tuned": {
+    "wer": 0.0,
+    "commands_correct": 60,
+    "count": 60,
+    "errors": 0,
+    "reference_words": 220
+  }
+}

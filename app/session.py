@@ -11,6 +11,7 @@ import numpy as np
 from app import config
 from app.features import ManualMFCC
 from app.recognition import StreamingRecognizer, load_model
+from app.live_whisper import LiveWav2Vec2, LiveWhisper, UtteranceRecognizer
 from app.command_recognition import CommandRecognizer, align_command_endpoint
 
 
@@ -35,7 +36,9 @@ class MicrophoneSession:
             raise RuntimeError("Previous audio session is still stopping. Try again shortly.")
         self._stop.clear()
         self.session_id = uuid.uuid4().hex
-        model_dir = config.model_path(model_profile)
+        if model_profile not in config.LIVE_MODEL_PROFILES:
+            raise ValueError("Unknown microphone model profile")
+        model_dir = config.PROJECT_ROOT / "models" / config.LIVE_MODEL_PROFILES[model_profile]["name"]
         self._thread = threading.Thread(target=self._run,
                                         args=(device, model_profile, model_dir, command_assist, record_audio, command_mode), daemon=True)
         self._thread.start()
@@ -47,7 +50,9 @@ class MicrophoneSession:
         self.events.put({"kind": kind, "session_id": self.session_id, **payload})
 
     def _run(self, device, model_profile, model_dir, command_assist=True, record_audio=False, command_mode="wake"):
-        profile_settings = config.MODEL_PROFILES[model_profile]
+        profile_settings = config.LIVE_MODEL_PROFILES[model_profile]
+        buffered = model_profile in config.BUFFERED_LIVE_PROFILES
+        command_assist = command_assist and not buffered
         audio = queue.Queue(maxsize=profile_settings["queue_blocks"])
         max_age_ms = profile_settings["max_queue_ms"]
         discontinuity = threading.Event()
@@ -68,15 +73,21 @@ class MicrophoneSession:
 
         try:
             import sounddevice as sd
-            self._emit("status", text=f"Loading {config.MODEL_PROFILES[model_profile]['label']}...")
+            self._emit("status", text=f"Loading {profile_settings['label']}...")
             if self._model is None or self._model_profile != model_profile:
                 # Release the previous model before loading another profile.
                 self._model = None
-                self._model = load_model(model_dir)
+                if model_profile in config.WHISPER_LIVE_PROFILES:
+                    self._model = LiveWhisper(model_dir)
+                elif model_profile in config.WAV2VEC2_LIVE_PROFILES:
+                    self._model = LiveWav2Vec2(model_dir)
+                else:
+                    self._model = load_model(model_dir)
                 self._model_profile = model_profile
             if self._stop.is_set():
                 return
-            recognizer = StreamingRecognizer(self._model, config.SAMPLE_RATE)
+            recognizer = (UtteranceRecognizer(self._model) if buffered
+                          else StreamingRecognizer(self._model, config.SAMPLE_RATE))
             command_recognizer = CommandRecognizer(self._model, config.SAMPLE_RATE,
                                                   require_prefix=command_mode == "wake") if command_assist else None
             extractor = ManualMFCC()
@@ -95,7 +106,8 @@ class MicrophoneSession:
                                    blocksize=config.AUDIO_BLOCK_SAMPLES,
                                    device=device, channels=1, dtype="int16", callback=callback):
                 example = "Next slide" if command_mode == "direct" else "Hey Slides, next slide"
-                self._emit("status", text=f"Listening | say: {example}")
+                hint = " | pause after each phrase" if buffered else ""
+                self._emit("status", text=f"Listening | say: {example}{hint}")
                 while not self._stop.is_set():
                     if discontinuity.is_set():
                         raise RuntimeError("Audio was lost or overflowed. Listening stopped; restart after checking the microphone/load.")
@@ -119,7 +131,7 @@ class MicrophoneSession:
                         raise RuntimeError("Audio discontinuity detected. Listening stopped; no action was sent for this block.")
                     if self._stop.is_set():
                         break
-                    if event["changed"]:
+                    if event and event["changed"]:
                         if event["kind"] == "final":
                             utterance += 1
                         kind = event.pop("kind")
@@ -144,8 +156,8 @@ class MicrophoneSession:
                                    mfcc_ms=(time.perf_counter() - began) * 1000)
                         last_features = now
             # Preserve the final text on Stop, but never execute its unfinished command.
-            tail = recognizer.finish()
-            if tail["text"] and not discontinuity.is_set():
+            tail = None if buffered else recognizer.finish()
+            if tail and tail["text"] and not discontinuity.is_set():
                 kind = tail.pop("kind")
                 self._emit(kind, **tail, utterance_id=f"{self.session_id}:tail", allow_action=False)
         except Exception as exc:

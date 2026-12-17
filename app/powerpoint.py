@@ -5,7 +5,9 @@ steps. Read-back confirms the displayed slide index, not rendered pixels.
 """
 
 from dataclasses import dataclass
+from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 from time import perf_counter
 
 
@@ -113,6 +115,23 @@ class PowerPointAdapter:
         except Exception as exc:
             self.disconnect()
             raise PowerPointError("Cannot read the PowerPoint slideshow. Close dialogs and reconnect.") from exc
+
+    def preview_png(self, slide_number, max_width, max_height):
+        """Export the active slide without changing the slideshow or the deck."""
+        try:
+            window = self._window()
+            slide = window.View.Slide
+            if int(slide.SlideIndex) != slide_number:
+                return None  # The next snapshot will pick up manual navigation.
+            setup = window.Presentation.PageSetup
+            width, height = float(setup.SlideWidth), float(setup.SlideHeight)
+            scale = min(max_width / width, max_height / height)
+            with TemporaryDirectory(prefix="hey-slides-") as folder:
+                image = Path(folder) / "preview.png"
+                slide.Export(str(image), "PNG", max(1, round(width * scale)), max(1, round(height * scale)))
+                return image.read_bytes()
+        except Exception as exc:
+            raise PowerPointError("The current slide preview is unavailable.") from exc
 
     def apply(self, action, target_slide=None):
         started = perf_counter()
